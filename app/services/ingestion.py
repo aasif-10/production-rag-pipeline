@@ -1,5 +1,3 @@
-from langchain_pinecone import PineconeVectorStore
-
 from app.rag.chunker import split_text
 from app.rag.parser import parse_documents
 from app.rag.vector_store import get_vector_store
@@ -10,8 +8,8 @@ def ingest_document(
     file_type: str,
     document_id: str,
     filename: str,
-    namespace: str,
-) -> PineconeVectorStore:
+    namespace: str | None = None,
+) -> None:
     """
     Parse, chunk, and index a document into Pinecone under the given namespace.
 
@@ -19,8 +17,7 @@ def ingest_document(
     :param file_type: File extension of the document (e.g. ".pdf", ".docx").
     :param document_id: Unique identifier of the document.
     :param filename: Original file name of the document.
-    :param namespace: Pinecone namespace (e.g. tenant ID) for vector isolation.
-    :return: PineconeVectorStore instance containing the indexed chunks.
+    :param namespace: Optional Pinecone namespace (e.g. tenant ID) for vector isolation.
     """
     documents = parse_documents(document_bytes, file_type, document_id, filename)
     chunks = split_text(documents)
@@ -28,5 +25,3 @@ def ingest_document(
     vector_store = get_vector_store(namespace)
     ids = [f"{document_id}:{i}" for i in range(len(chunks))]
     vector_store.add_documents(documents=chunks, ids=ids)
-
-    return vector_store

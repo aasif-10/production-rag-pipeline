@@ -1,8 +1,10 @@
-import psycopg
-from pathlib import Path
-from psycopg.rows import dict_row
-from app.core.settings import get_settings
 from contextlib import contextmanager
+from pathlib import Path
+
+import psycopg
+from psycopg.rows import dict_row
+
+from app.core.settings import get_settings
 
 
 @contextmanager

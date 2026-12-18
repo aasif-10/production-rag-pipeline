@@ -6,7 +6,7 @@ from app.core.settings import get_settings
 log = logging.getLogger(__name__)
 
 
-def initialize():
+def initialize_observability():
     settings = get_settings()
 
     if settings.rius_disabled or not settings.rius_api_key:

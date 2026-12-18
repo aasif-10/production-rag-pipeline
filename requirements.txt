@@ -1,6 +1,8 @@
 # Web framework and server
 fastapi
 uvicorn
+python-multipart
+pydantic
 
 # Templates and configuration
 jinja2
