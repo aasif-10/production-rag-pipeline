@@ -16,7 +16,7 @@ router = APIRouter(tags=["chat"])
 )
 def ask(request: AskRequest) -> AskResponse:
     """Answer a question using chunks retrieved from the specified document."""
-    answer = rag_pipeline(
+    result = rag_pipeline(
         user_query=request.user_query,
         document_id=str(request.document_id),
         namespace=request.namespace,
@@ -27,9 +27,9 @@ def ask(request: AskRequest) -> AskResponse:
         message="Answer generated successfully.",
         data=AskData(
             query=request.user_query,
-            answer=answer,
+            answer=result["answer"],
             document_id=request.document_id,
-            sources=[],
+            sources=result["sources"],
             created_at=datetime.now(timezone.utc),
         ),
     )
