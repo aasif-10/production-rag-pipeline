@@ -6,7 +6,7 @@ from fastapi import APIRouter, File, Request, UploadFile, status
 
 from app.clients.storage import supabase
 from app.core.settings import get_settings
-from app.schemas.response import DocumentData, DocumentUploadResponse
+from app.schemas.document import DocumentData, DocumentUploadResponse
 from app.services.ingestion import ingest_document
 
 router = APIRouter(tags=["upload"])

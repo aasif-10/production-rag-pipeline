@@ -2,10 +2,9 @@ import hmac
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
-from app.core.security import create_session_token, verify_session_token
 from app.core.settings import get_settings
-from app.schemas.request import LoginRequest
-from app.schemas.response import LoginData, LoginResponse, LogoutResponse
+from app.schemas.auth import LoginData, LoginRequest, LoginResponse, LogoutResponse
+from app.utils.security import create_session_token, verify_session_token
 
 router = APIRouter(tags=["auth"])
 

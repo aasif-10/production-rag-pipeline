@@ -3,8 +3,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Request, status
 
 from app.rag.pipeline import rag_pipeline
-from app.schemas.request import AskRequest
-from app.schemas.response import AskData, AskResponse
+from app.schemas.chat import AskData, AskRequest, AskResponse
 
 router = APIRouter(tags=["chat"])
 
