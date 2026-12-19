@@ -1,10 +1,13 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.routes.chat import router as chat_router
 from app.api.routes.health import router as health_router
 from app.api.routes.upload import router as upload_router
+from app.core.exceptions import global_handler, http_handler, validation_handler
 from app.core.observability import initialize_observability
 from app.db.database import initialize_database
 
@@ -17,6 +20,11 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Production RAG", lifespan=lifespan)
+
+app.add_exception_handler(StarletteHTTPException, http_handler)
+app.add_exception_handler(RequestValidationError, validation_handler)
+app.add_exception_handler(Exception, global_handler)
+
 app.include_router(health_router)
 app.include_router(upload_router)
 app.include_router(chat_router)

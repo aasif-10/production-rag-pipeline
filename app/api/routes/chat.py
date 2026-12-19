@@ -1,6 +1,7 @@
+from fastapi import APIRouter
+from fastapi import status
 from datetime import datetime, timezone
 
-from fastapi import APIRouter
 
 from app.rag.pipeline import rag_pipeline
 from app.schemas.request import AskRequest
@@ -12,7 +13,8 @@ router = APIRouter(tags=["chat"])
 @router.post(
     "/api/ask",
     response_model=AskResponse,
-    summary="Ask a question about a document",
+    status_code=status.HTTP_201_CREATED,
+    summary="Ask a question about a document"
 )
 def ask(request: AskRequest) -> AskResponse:
     """Answer a question using chunks retrieved from the specified document."""

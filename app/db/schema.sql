@@ -17,14 +17,14 @@ CREATE INDEX IF NOT EXISTS documents_user_status_idx
 ON documents (user_id, status);
 
 
--- Multi-turn RAG conversation history and retrieved source citations
+-- Multi-turn RAG Q&A history and retrieved source citations (1 row per turn)
 CREATE TABLE IF NOT EXISTS chat_messages (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id text NOT NULL,
     conversation_id uuid NOT NULL,
     document_id uuid REFERENCES documents (id) ON DELETE SET NULL,
-    role text NOT NULL CHECK (role IN ('user', 'assistant')),
-    content text NOT NULL,
+    question text NOT NULL,
+    answer text NOT NULL,
     sources jsonb NOT NULL DEFAULT '[]'::jsonb,
     created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS chat_messages_user_conversation_idx
 ON chat_messages (user_id, conversation_id, created_at);
 
 
--- User thumbs-up / thumbs-down feedback on assistant answers
+-- User thumbs-up / thumbs-down feedback on Q&A responses
 CREATE TABLE IF NOT EXISTS message_feedback (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     message_id uuid NOT NULL REFERENCES chat_messages (id) ON DELETE CASCADE,
