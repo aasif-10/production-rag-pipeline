@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -11,6 +12,7 @@ from app.api.routes.health import router as health_router
 from app.api.routes.upload import router as upload_router
 from app.core.exceptions import global_handler, http_handler, validation_handler
 from app.core.observability import initialize_observability
+from app.core.settings import get_settings
 from app.db.database import initialize_database
 
 
@@ -21,7 +23,17 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+settings = get_settings()
+
 app = FastAPI(title="Production RAG", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.add_exception_handler(StarletteHTTPException, http_handler)
 app.add_exception_handler(RequestValidationError, validation_handler)

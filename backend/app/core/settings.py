@@ -1,11 +1,21 @@
+import os
+from pathlib import Path
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+ENV_FILE = BACKEND_DIR / f".env.{os.getenv('ENVIRONMENT', 'development')}"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=ENV_FILE,
         extra="ignore",
     )
+
+    environment: str
+    cors_origins: list[str]
 
     pinecone_api_key: str
     pinecone_index_host: str
@@ -27,8 +37,11 @@ class Settings(BaseSettings):
     rius_capture_content: bool
 
     session_secret_key: str
+    session_max_age: int
+    cookie_secure: bool
+    cookie_samesite: Literal["lax", "strict", "none"]
     demo_email: str
-    demo_password: str 
+    demo_password: str
     demo_user_id: str
 
 

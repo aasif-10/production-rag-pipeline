@@ -33,9 +33,9 @@ def login(request: LoginRequest, response: Response) -> LoginResponse:
         key="token",
         value=token,
         httponly=True,
-        samesite="lax",
-        secure=False,
-        max_age=3600,
+        samesite=settings.cookie_samesite,
+        secure=settings.cookie_secure,
+        max_age=settings.session_max_age,
     )
 
     return LoginResponse(
@@ -69,8 +69,8 @@ def logout(request: Request, response: Response) -> LogoutResponse:
     response.delete_cookie(
         key="token",
         httponly=True,
-        samesite="lax",
-        secure=False,
+        samesite=settings.cookie_samesite,
+        secure=settings.cookie_secure,
     )
 
     return LogoutResponse(
