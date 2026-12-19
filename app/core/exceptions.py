@@ -1,13 +1,14 @@
 from http import HTTPStatus
 
-from fastapi import HTTPException, Request
+from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.schemas.error import ErrorResponse
 
 
-def http_handler(request: Request, exc: HTTPException) -> JSONResponse:
+def http_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
     error = ErrorResponse(
         success=False,
         message=str(exc.detail),
@@ -24,10 +25,9 @@ def http_handler(request: Request, exc: HTTPException) -> JSONResponse:
 def validation_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
-    err = exc.errors()[0]
     error = ErrorResponse(
         success=False,
-        message=f"{err['loc'][-1]}: {err['msg']}",
+        message=exc.errors()[0],
         status_code=422,
         error_code="VALIDATION_ERROR",
     )
