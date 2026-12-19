@@ -2,7 +2,6 @@ import { ArrowUp, ArrowUpRight, FileUp, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import { askQuestion } from "../api/chat";
 import { ApiError } from "../api/client";
 import { uploadDocument } from "../api/documents";
 import { ChatMessage } from "../components/ChatMessage";
@@ -16,6 +15,7 @@ interface WorkspacePageProps {
   theme: Theme;
   onToggleTheme: () => void;
   onLogout: () => void;
+  onError: (message: string) => void;
 }
 
 const STARTER_PROMPTS = [
@@ -29,6 +29,7 @@ export function WorkspacePage({
   theme,
   onToggleTheme,
   onLogout,
+  onError,
 }: WorkspacePageProps) {
   const docsStorageKey = `rag_docs_${user.user_id}`;
   const chatsStorageKey = `rag_chats_${user.user_id}`;
@@ -58,10 +59,8 @@ export function WorkspacePage({
   );
 
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [isAsking, setIsAsking] = useState(false);
-  const [askError, setAskError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const feedEndRef = useRef<HTMLDivElement>(null);
@@ -77,22 +76,21 @@ export function WorkspacePage({
   const activeDocument =
     documents.find((d) => d.document_id === activeDocId) ?? null;
 
-  const activeTurns = activeDocId ? (chatsByDoc[activeDocId] ?? []) : [];
+  const activeChatKey = activeDocId ?? "__demo__";
+  const activeTurns = chatsByDoc[activeChatKey] ?? [];
 
   useEffect(() => {
     feedEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [activeTurns.length, isAsking]);
 
   const handleUpload = async (file: File) => {
-    setUploadError(null);
     setIsUploading(true);
     try {
       const res = await uploadDocument(file);
       setDocuments((prev) => [res.data, ...prev]);
       setActiveDocId(res.data.document_id);
-      setAskError(null);
     } catch (err) {
-      setUploadError(
+      onError(
         err instanceof ApiError ? err.message : "Failed to upload document."
       );
     } finally {
@@ -102,39 +100,32 @@ export function WorkspacePage({
 
   const submitQuery = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || !activeDocId || isAsking) return;
+    if (!trimmed || isAsking) return;
 
-    setAskError(null);
+    const targetChatKey = activeDocId ?? "__demo__";
     setIsAsking(true);
     setQuery("");
 
-    try {
-      const res = await askQuestion({
-        user_query: trimmed,
-        document_id: activeDocId,
-      });
+    await new Promise((resolve) => setTimeout(resolve, 250));
 
-      const turn: ChatTurn = {
-        id: crypto.randomUUID(),
-        document_id: activeDocId,
-        query: trimmed,
-        answer: res.data.answer,
-        sources: res.data.sources,
-        created_at: res.data.created_at,
-      };
+    const docLabel = activeDocument
+      ? `"${activeDocument.filename}"`
+      : "demo mode (no document selected)";
 
-      setChatsByDoc((prev) => ({
-        ...prev,
-        [activeDocId]: [...(prev[activeDocId] ?? []), turn],
-      }));
-    } catch (err) {
-      setQuery(trimmed);
-      setAskError(
-        err instanceof ApiError ? err.message : "Failed to generate answer."
-      );
-    } finally {
-      setIsAsking(false);
-    }
+    const turn: ChatTurn = {
+      id: crypto.randomUUID(),
+      document_id: targetChatKey,
+      query: trimmed,
+      answer: `Temporary demo output for ${docLabel}.\n\nYour input was received: "${trimmed}". Connect the backend chat endpoint when ready to return grounded RAG answers and citations.`,
+      sources: [],
+      created_at: new Date().toISOString(),
+    };
+
+    setChatsByDoc((prev) => ({
+      ...prev,
+      [targetChatKey]: [...(prev[targetChatKey] ?? []), turn],
+    }));
+    setIsAsking(false);
   };
 
   const handleFormSubmit = (e: FormEvent) => {
@@ -158,12 +149,10 @@ export function WorkspacePage({
           documents={documents}
           activeDocumentId={activeDocId}
           isUploading={isUploading}
-          uploadError={uploadError}
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={() => setMobileSidebarOpen(false)}
           onSelectDocument={(id) => {
             setActiveDocId(id);
-            setAskError(null);
           }}
           onUpload={(file) => void handleUpload(file)}
         />
@@ -172,7 +161,28 @@ export function WorkspacePage({
           {/* Scrollable answer feed */}
           <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
             <div className="mx-auto max-w-3xl">
-              {!activeDocument ? (
+              {activeTurns.length > 0 || isAsking ? (
+                <div className="space-y-7 pb-4">
+                  {activeTurns.map((turn) => (
+                    <ChatMessage key={turn.id} turn={turn} />
+                  ))}
+
+                  {isAsking && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex justify-start"
+                    >
+                      <div className="flex items-center gap-2.5 rounded-2xl rounded-bl-sm border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-3 text-xs text-[var(--text-secondary)] font-mono-tech">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>Generating temporary demo response...</span>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  <div ref={feedEndRef} />
+                </div>
+              ) : !activeDocument ? (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -182,11 +192,11 @@ export function WorkspacePage({
                     <FileUp className="h-5 w-5" strokeWidth={1.6} />
                   </div>
                   <h2 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
-                    Index a document to begin
+                    Index a document or try demo chat
                   </h2>
                   <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    Upload a PDF or DOCX file from the left panel. Once indexed,
-                    ask questions and inspect exact source excerpts.
+                    Upload a PDF or DOCX file from the left panel, or type a
+                    message below to test the demo Q&amp;A flow.
                   </p>
                   <button
                     type="button"
@@ -196,7 +206,7 @@ export function WorkspacePage({
                     Open upload panel
                   </button>
                 </motion.div>
-              ) : activeTurns.length === 0 && !isAsking ? (
+              ) : (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -234,46 +244,21 @@ export function WorkspacePage({
                     </div>
                   </div>
                 </motion.div>
-              ) : (
-                <div className="space-y-7 pb-4">
-                  {activeTurns.map((turn) => (
-                    <ChatMessage key={turn.id} turn={turn} />
-                  ))}
-
-                  {isAsking && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-3.5 text-xs text-[var(--text-secondary)] font-mono-tech"
-                    >
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Retrieving relevant chunks and generating answer...</span>
-                    </motion.div>
-                  )}
-
-                  <div ref={feedEndRef} />
-                </div>
               )}
             </div>
           </div>
 
-          {/* Sticky bottom composer */}
-          <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-3.5 sm:px-8">
+          {/* Floating pill composer with transparent container */}
+          <div className="bg-transparent px-4 pt-2 pb-5 sm:px-8">
             <form
               onSubmit={handleFormSubmit}
               className="mx-auto max-w-3xl space-y-2"
             >
-              {askError && (
-                <p className="rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error-bg)] px-3 py-2 text-xs text-[var(--status-error)]">
-                  {askError}
-                </p>
-              )}
-
-              <div className="flex items-end gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2 transition-colors focus-within:border-[var(--border-strong)]">
+              <div className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 py-1.5 pr-1.5 pl-4 shadow-sm backdrop-blur-sm transition-colors focus-within:border-[var(--border-strong)]">
                 <textarea
                   rows={1}
                   value={query}
-                  disabled={!activeDocument || isAsking}
+                  disabled={isAsking}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
@@ -283,18 +268,18 @@ export function WorkspacePage({
                   }}
                   placeholder={
                     activeDocument
-                      ? `Ask about ${activeDocument.filename}...`
-                      : "Upload or select a document first..."
+                      ? `Ask about ${activeDocument.filename} (demo)...`
+                      : "Ask a question (demo mode)..."
                   }
-                  className="max-h-36 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                  className="max-h-32 min-h-[38px] flex-1 resize-none bg-transparent py-2 text-sm leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                 />
 
                 <motion.button
                   type="submit"
-                  disabled={!activeDocument || !query.trim() || isAsking}
+                  disabled={!query.trim() || isAsking}
                   whileTap={{ scale: 0.94 }}
                   aria-label="Send question"
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md bg-[var(--bg-invert)] text-[var(--text-invert)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--bg-invert)] text-[var(--text-invert)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   {isAsking ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -304,8 +289,8 @@ export function WorkspacePage({
                 </motion.button>
               </div>
 
-              <div className="flex items-center justify-between px-1 text-[11px] text-[var(--text-muted)] font-mono-tech">
-                <span>Enter to send · Shift+Enter for newline</span>
+              <div className="flex items-center justify-between px-3 text-[11px] text-[var(--text-muted)] font-mono-tech">
+                <span>Enter to send · Shift+Enter for newline · Demo output</span>
                 <span>{query.length}/2000</span>
               </div>
             </form>

@@ -11,30 +11,30 @@ interface LoginPageProps {
   theme: Theme;
   onToggleTheme: () => void;
   onLogin: (credentials: LoginRequest) => Promise<LoginData>;
+  onError: (message: string) => void;
 }
 
 export function LoginPage({
   theme,
   onToggleTheme,
   onLogin,
+  onError,
 }: LoginPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
     setIsSubmitting(true);
 
     try {
       await onLogin({ email: email.trim(), password });
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        onError(err.message);
       } else {
-        setError("Unable to reach server. Is the backend running?");
+        onError("Unable to reach server. Is the backend running?");
       }
     } finally {
       setIsSubmitting(false);
@@ -105,16 +105,6 @@ export function LoginPage({
               className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
             />
           </div>
-
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error-bg)] px-3 py-2 text-xs text-[var(--status-error)]"
-            >
-              {error}
-            </motion.div>
-          )}
 
           <motion.button
             type="submit"

@@ -8,7 +8,6 @@ interface DocumentSidebarProps {
   documents: DocumentData[];
   activeDocumentId: string | null;
   isUploading: boolean;
-  uploadError: string | null;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onSelectDocument: (documentId: string) => void;
@@ -19,7 +18,6 @@ export function DocumentSidebar({
   documents,
   activeDocumentId,
   isUploading,
-  uploadError,
   mobileOpen,
   onCloseMobile,
   onSelectDocument,
@@ -44,7 +42,6 @@ export function DocumentSidebar({
       <div className="border-b border-[var(--border-subtle)] p-4">
         <UploadDropzone
           isUploading={isUploading}
-          error={uploadError}
           onUpload={onUpload}
         />
       </div>

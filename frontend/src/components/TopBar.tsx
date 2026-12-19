@@ -54,11 +54,8 @@ export function TopBar({
       </div>
 
       <div className="flex items-center gap-2.5">
-        <div className="hidden items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 sm:flex">
+        <div className="hidden items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 sm:flex">
           <span className="text-xs text-[var(--text-secondary)]">{user.email}</span>
-          <span className="text-[11px] text-[var(--text-muted)] font-mono-tech">
-            {user.user_id}
-          </span>
         </div>
 
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />

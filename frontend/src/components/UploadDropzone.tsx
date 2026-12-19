@@ -4,13 +4,11 @@ import { useRef, useState } from "react";
 
 interface UploadDropzoneProps {
   isUploading: boolean;
-  error: string | null;
   onUpload: (file: File) => void;
 }
 
 export function UploadDropzone({
   isUploading,
-  error,
   onUpload,
 }: UploadDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -78,12 +76,6 @@ export function UploadDropzone({
           PDF or DOCX
         </p>
       </motion.div>
-
-      {error && (
-        <p className="rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error-bg)] px-2.5 py-2 text-xs text-[var(--status-error)]">
-          {error}
-        </p>
-      )}
     </div>
   );
 }
