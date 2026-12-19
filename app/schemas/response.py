@@ -7,11 +7,9 @@ from pydantic import BaseModel
 
 class DocumentData(BaseModel):
     document_id: UUID
+    user_id: str
     filename: str
-    content_type: str
-    file_size_bytes: int
-    status: Literal["pending", "processing", "ready", "failed"]
-    version: int
+    status: Literal["pending", "processing", "ready", "failed", "retired"]
     created_at: datetime
 
 
@@ -29,9 +27,9 @@ class SourceCitation(BaseModel):
 
 
 class AskData(BaseModel):
-    query: str
-    answer: str
+    conversation_id: UUID | None = None
     document_id: UUID
+    answer: str
     sources: list[SourceCitation] = []
     created_at: datetime
 

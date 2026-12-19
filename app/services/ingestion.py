@@ -8,7 +8,7 @@ def ingest_document(
     file_type: str,
     document_id: str,
     filename: str,
-    namespace: str | None = None,
+    namespace: str,
 ) -> None:
     """
     Parse, chunk, and index a document into Pinecone under the given namespace.
@@ -17,7 +17,7 @@ def ingest_document(
     :param file_type: File extension of the document (e.g. ".pdf", ".docx").
     :param document_id: Unique identifier of the document.
     :param filename: Original file name of the document.
-    :param namespace: Optional Pinecone namespace (e.g. tenant ID) for vector isolation.
+    :param namespace: Pinecone namespace (e.g. user ID) for vector isolation.
     """
     documents = parse_documents(document_bytes, file_type, document_id, filename)
     chunks = split_text(documents)

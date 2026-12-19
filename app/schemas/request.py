@@ -14,4 +14,5 @@ class AskRequest(BaseModel):
         ),
     ]
     document_id: UUID
-    namespace: str | None = None
+    user_id: str
+    conversation_id: UUID | None = None

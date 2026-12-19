@@ -25,14 +25,14 @@ def format_docs(docs: list[Document]) -> str:
 def rag_pipeline(
     user_query: str,
     document_id: str,
-    namespace: str | None = None,
+    namespace: str,
 ) -> dict:
     """
     Retrieve relevant company document chunks from Pinecone and answer a user query.
 
     :param user_query: Question to answer from the indexed document.
     :param document_id: Unique identifier of the document to filter retrieval by.
-    :param namespace: Optional Pinecone namespace to query.
+    :param namespace: Pinecone namespace to query.
     :return: Dictionary containing the generated answer and source citations.
     """
     vector_store = get_vector_store(namespace)
