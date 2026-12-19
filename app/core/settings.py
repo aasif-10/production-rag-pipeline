@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     rius_disabled: bool
     rius_capture_content: bool
 
+    session_secret_key: str
+    demo_email: str
+    demo_password: str 
+    demo_user_id: str
+
 
 def get_settings() -> Settings:
     return Settings()

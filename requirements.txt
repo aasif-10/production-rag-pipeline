@@ -3,11 +3,15 @@ fastapi
 uvicorn
 python-multipart
 pydantic
+email-validator
 
 # Templates and configuration
 jinja2
 pydantic-settings
 python-dotenv
+
+# Authentication
+pyjwt
 
 # Database and vector store
 psycopg[binary]

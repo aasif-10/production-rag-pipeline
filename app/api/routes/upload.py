@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import APIRouter, File, Form, UploadFile, status
+from fastapi import APIRouter, File, Request, UploadFile, status
 
 from app.clients.storage import supabase
 from app.core.settings import get_settings
@@ -19,8 +19,8 @@ router = APIRouter(tags=["upload"])
     summary="Upload and index a document",
 )
 def upload_document(
+    request: Request,
     file: UploadFile = File(...),
-    user_id: str = Form(...),
 ) -> DocumentUploadResponse:
     """Upload a document to Supabase Storage and index it in Pinecone."""
     settings = get_settings()
@@ -28,7 +28,7 @@ def upload_document(
     document_id = str(uuid4())
     filename = file.filename
     extension = Path(filename).suffix.lower()
-    storage_path = f"{user_id}/{document_id}{extension}"
+    storage_path = f"{request.state.user_id}/{document_id}{extension}"
     content = file.file.read()
     content_type = file.content_type or "application/octet-stream"
 
@@ -46,7 +46,7 @@ def upload_document(
         file_type=extension,
         document_id=document_id,
         filename=filename,
-        namespace=user_id,
+        namespace=request.state.user_id,
     )
 
     return DocumentUploadResponse(
@@ -54,7 +54,7 @@ def upload_document(
         message="Document uploaded and indexed successfully.",
         data=DocumentData(
             document_id=document_id,
-            user_id=user_id,
+            user_id=request.state.user_id,
             filename=filename,
             status="ready",
             created_at=datetime.now(timezone.utc),

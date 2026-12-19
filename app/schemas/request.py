@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, EmailStr, StringConstraints
 
 
 class AskRequest(BaseModel):
@@ -14,5 +14,9 @@ class AskRequest(BaseModel):
         ),
     ]
     document_id: UUID
-    user_id: str
     conversation_id: UUID | None = None
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str

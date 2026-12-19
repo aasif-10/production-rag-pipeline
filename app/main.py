@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.middleware import auth_middleware
+from app.api.routes.auth import router as auth_router
 from app.api.routes.chat import router as chat_router
 from app.api.routes.health import router as health_router
 from app.api.routes.upload import router as upload_router
@@ -25,6 +27,9 @@ app.add_exception_handler(StarletteHTTPException, http_handler)
 app.add_exception_handler(RequestValidationError, validation_handler)
 app.add_exception_handler(Exception, global_handler)
 
+app.middleware("http")(auth_middleware)
+
 app.include_router(health_router)
+app.include_router(auth_router)
 app.include_router(upload_router)
 app.include_router(chat_router)

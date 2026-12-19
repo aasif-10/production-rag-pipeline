@@ -25,9 +25,11 @@ def http_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
 def validation_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
+    err = exc.errors()[0]
+    field = err["loc"][-1] if err["loc"] else "request"
     error = ErrorResponse(
         success=False,
-        message=exc.errors()[0],
+        message=f"{field}: {err['msg']}",
         status_code=422,
         error_code="VALIDATION_ERROR",
     )

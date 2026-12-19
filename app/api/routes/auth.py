@@ -1,0 +1,80 @@
+import hmac
+
+from fastapi import APIRouter, HTTPException, Request, Response, status
+
+from app.core.security import create_session_token, verify_session_token
+from app.core.settings import get_settings
+from app.schemas.request import LoginRequest
+from app.schemas.response import LoginData, LoginResponse, LogoutResponse
+
+router = APIRouter(tags=["auth"])
+
+
+@router.post(
+    "/api/auth/login",
+    response_model=LoginResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Log in with demo credentials",
+)
+def login(request: LoginRequest, response: Response) -> LoginResponse:
+    """Authenticate demo user credentials and set an HTTP-only session cookie."""
+    settings = get_settings()
+
+    valid_email = hmac.compare_digest(request.email, settings.demo_email)
+    valid_password = hmac.compare_digest(request.password, settings.demo_password)
+
+    if not (valid_email and valid_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+        )
+
+    token = create_session_token(settings.demo_user_id)
+    response.set_cookie(
+        key="token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=False,
+        max_age=3600,
+    )
+
+    return LoginResponse(
+        success=True,
+        message="Login successful.",
+        data=LoginData(
+            user_id=settings.demo_user_id,
+            email=settings.demo_email,
+        ),
+    )
+
+
+@router.post(
+    "/api/auth/logout",
+    response_model=LogoutResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Log out demo user",
+)
+def logout(request: Request, response: Response) -> LogoutResponse:
+    """Verify the active session cookie and clear it."""
+    settings = get_settings()
+
+    raw_token = request.cookies.get("token")
+    user_id = verify_session_token(raw_token) if raw_token else None
+    if not user_id or user_id != settings.demo_user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired session token.",
+        )
+
+    response.delete_cookie(
+        key="token",
+        httponly=True,
+        samesite="lax",
+        secure=False,
+    )
+
+    return LogoutResponse(
+        success=True,
+        message="Logout successful.",
+    )
