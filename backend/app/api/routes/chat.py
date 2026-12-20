@@ -1,3 +1,4 @@
+from uuid import uuid4
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Request, status
@@ -16,6 +17,9 @@ router = APIRouter(tags=["chat"])
 )
 def ask(http_request: Request, request: AskRequest) -> AskResponse:
     """Answer a question using chunks retrieved from the specified document."""
+    if request.conversation_id is None:
+        request.conversation_id = str(uuid4())
+    
     result = rag_pipeline(
         user_query=request.user_query,
         document_id=str(request.document_id),
