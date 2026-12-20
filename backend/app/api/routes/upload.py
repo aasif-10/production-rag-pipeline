@@ -1,5 +1,4 @@
 from datetime import datetime, timezone
-from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, File, Request, UploadFile, status
@@ -8,6 +7,7 @@ from app.clients.storage import supabase
 from app.core.settings import get_settings
 from app.schemas.document import DocumentData, DocumentUploadResponse
 from app.services.ingestion import ingest_document
+from app.utils.document_validation import validate_upload_document
 
 router = APIRouter(tags=["upload"])
 
@@ -24,28 +24,25 @@ def upload_document(
 ) -> DocumentUploadResponse:
     """Upload a document to Supabase Storage and index it in Pinecone."""
     settings = get_settings()
+    validated = validate_upload_document(file)
 
     document_id = str(uuid4())
-    filename = file.filename
-    extension = Path(filename).suffix.lower()
-    storage_path = f"{request.state.user_id}/{document_id}{extension}"
-    content = file.file.read()
-    content_type = file.content_type or "application/octet-stream"
+    storage_path = f"{request.state.user_id}/{document_id}{validated.extension}"
 
     supabase.storage.from_(settings.supabase_bucket_name).upload(
         path=storage_path,
-        file=content,
+        file=validated.content,
         file_options={
-            "content-type": content_type,
+            "content-type": validated.content_type,
             "upsert": "false",
         },
     )
 
     ingest_document(
-        document_bytes=content,
-        file_type=extension,
+        document_bytes=validated.content,
+        file_type=validated.extension,
         document_id=document_id,
-        filename=filename,
+        filename=validated.filename,
         namespace=request.state.user_id,
     )
 
@@ -55,7 +52,7 @@ def upload_document(
         data=DocumentData(
             document_id=document_id,
             user_id=request.state.user_id,
-            filename=filename,
+            filename=validated.filename,
             status="ready",
             created_at=datetime.now(timezone.utc),
         ),
