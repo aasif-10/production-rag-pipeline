@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import type { ChatTurn } from "../types/api";
 import { CitationCard } from "./CitationCard";
+import { MarkdownContent } from "./MarkdownContent";
 
 interface ChatMessageProps {
   turn: ChatTurn;
@@ -17,6 +18,22 @@ export function ChatMessage({ turn }: ChatMessageProps) {
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
+
+  const copyButton = (
+    <button
+      type="button"
+      onClick={handleCopy}
+      aria-label={copied ? "Copied" : "Copy answer"}
+      title={copied ? "Copied" : "Copy answer"}
+      className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[var(--border-subtle)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+    >
+      {copied ? (
+        <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+      ) : (
+        <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+      )}
+    </button>
+  );
 
   return (
     <motion.article
@@ -34,32 +51,21 @@ export function ChatMessage({ turn }: ChatMessageProps) {
 
       {/* AI answer on the left */}
       <div className="flex justify-start">
-        <div className="max-w-[88%] rounded-2xl rounded-bl-sm border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-3.5 sm:px-5 sm:py-4">
-          <p className="whitespace-pre-wrap text-[14.5px] leading-[1.7] text-[var(--text-primary)]">
-            {turn.answer}
-          </p>
-
-          <CitationCard sources={turn.sources} />
-
-          <div className="mt-2.5 flex justify-end">
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border-subtle)] px-2 py-1 text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] font-mono-tech"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3 w-3" strokeWidth={1.75} />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3 w-3" strokeWidth={1.75} />
-                  Copy
-                </>
-              )}
-            </button>
-          </div>
+        <div className="max-w-[88%] min-w-0 rounded-2xl rounded-bl-sm border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-3.5 sm:px-5 sm:py-4">
+          {turn.sources.length > 0 ? (
+            <>
+              <MarkdownContent content={turn.answer} />
+              <CitationCard
+                sources={turn.sources}
+                trailingAction={copyButton}
+              />
+            </>
+          ) : (
+            <div className="flex items-start justify-between gap-3">
+              <MarkdownContent content={turn.answer} />
+              {copyButton}
+            </div>
+          )}
         </div>
       </div>
     </motion.article>

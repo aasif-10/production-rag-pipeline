@@ -2,6 +2,7 @@ import { ArrowUp, ArrowUpRight, FileUp, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
+import { askQuestion } from "../api/chat";
 import { ApiError } from "../api/client";
 import { uploadDocument } from "../api/documents";
 import { ChatMessage } from "../components/ChatMessage";
@@ -60,6 +61,7 @@ export function WorkspacePage({
 
   const [isUploading, setIsUploading] = useState(false);
   const [query, setQuery] = useState("");
+  const [pendingQuery, setPendingQuery] = useState<string | null>(null);
   const [isAsking, setIsAsking] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -76,12 +78,11 @@ export function WorkspacePage({
   const activeDocument =
     documents.find((d) => d.document_id === activeDocId) ?? null;
 
-  const activeChatKey = activeDocId ?? "__demo__";
-  const activeTurns = chatsByDoc[activeChatKey] ?? [];
+  const activeTurns = activeDocId ? (chatsByDoc[activeDocId] ?? []) : [];
 
   useEffect(() => {
     feedEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [activeTurns.length, isAsking]);
+  }, [activeTurns.length, pendingQuery, isAsking]);
 
   const handleUpload = async (file: File) => {
     setIsUploading(true);
@@ -101,31 +102,43 @@ export function WorkspacePage({
   const submitQuery = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isAsking) return;
+    if (!activeDocId) {
+      onError("Upload or select a document first.");
+      return;
+    }
 
-    const targetChatKey = activeDocId ?? "__demo__";
+    setPendingQuery(trimmed);
     setIsAsking(true);
     setQuery("");
 
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    try {
+      const res = await askQuestion({
+        user_query: trimmed,
+        document_id: activeDocId,
+      });
 
-    const docLabel = activeDocument
-      ? `"${activeDocument.filename}"`
-      : "your workspace";
+      const turn: ChatTurn = {
+        id: crypto.randomUUID(),
+        document_id: res.data.document_id,
+        query: trimmed,
+        answer: res.data.answer,
+        sources: res.data.sources,
+        created_at: res.data.created_at,
+      };
 
-    const turn: ChatTurn = {
-      id: crypto.randomUUID(),
-      document_id: targetChatKey,
-      query: trimmed,
-      answer: `Preview response for ${docLabel}.\n\n"${trimmed}"\n\nBackend Q&A is not connected yet.`,
-      sources: [],
-      created_at: new Date().toISOString(),
-    };
-
-    setChatsByDoc((prev) => ({
-      ...prev,
-      [targetChatKey]: [...(prev[targetChatKey] ?? []), turn],
-    }));
-    setIsAsking(false);
+      setChatsByDoc((prev) => ({
+        ...prev,
+        [activeDocId]: [...(prev[activeDocId] ?? []), turn],
+      }));
+    } catch (err) {
+      setQuery(trimmed);
+      onError(
+        err instanceof ApiError ? err.message : "Failed to generate answer."
+      );
+    } finally {
+      setPendingQuery(null);
+      setIsAsking(false);
+    }
   };
 
   const handleFormSubmit = (e: FormEvent) => {
@@ -160,11 +173,23 @@ export function WorkspacePage({
           {/* Scrollable answer feed */}
           <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
             <div className="mx-auto max-w-3xl">
-              {activeTurns.length > 0 || isAsking ? (
+              {activeTurns.length > 0 || pendingQuery || isAsking ? (
                 <div className="space-y-7 pb-4">
                   {activeTurns.map((turn) => (
                     <ChatMessage key={turn.id} turn={turn} />
                   ))}
+
+                  {pendingQuery && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex justify-end"
+                    >
+                      <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-[var(--bg-invert)] px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-[var(--text-invert)]">
+                        {pendingQuery}
+                      </div>
+                    </motion.div>
+                  )}
 
                   {isAsking && (
                     <motion.div
@@ -194,8 +219,8 @@ export function WorkspacePage({
                     Upload a document to begin
                   </h2>
                   <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    Upload a PDF or DOCX file from the left panel, or ask a
-                    question below.
+                    Upload a PDF or DOCX file from the left panel to start
+                    asking questions with source citations.
                   </p>
                   <button
                     type="button"
@@ -243,7 +268,7 @@ export function WorkspacePage({
                 <textarea
                   rows={1}
                   value={query}
-                  disabled={isAsking}
+                  disabled={!activeDocument || isAsking}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
@@ -254,14 +279,14 @@ export function WorkspacePage({
                   placeholder={
                     activeDocument
                       ? `Ask about ${activeDocument.filename}...`
-                      : "Ask a question..."
+                      : "Upload or select a document first..."
                   }
                   className="max-h-32 min-h-[38px] flex-1 resize-none bg-transparent py-2 text-sm leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                 />
 
                 <motion.button
                   type="submit"
-                  disabled={!query.trim() || isAsking}
+                  disabled={!activeDocument || !query.trim() || isAsking}
                   whileTap={{ scale: 0.94 }}
                   aria-label="Send question"
                   className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--bg-invert)] text-[var(--text-invert)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
