@@ -15,7 +15,7 @@ class AskRequest(BaseModel):
         ),
     ]
     document_id: UUID
-    conversation_id: UUID
+    conversation_id: UUID | None = None
 
 
 class SourceCitation(BaseModel):

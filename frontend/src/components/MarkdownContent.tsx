@@ -7,33 +7,44 @@ interface MarkdownContentProps {
 
 export function MarkdownContent({ content }: MarkdownContentProps) {
   return (
-    <div className="min-w-0 text-[14.5px] leading-[1.7] text-[var(--text-primary)] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+    <div className="min-w-0 text-[14.5px] leading-[1.7] text-[var(--text-primary)]/90 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_ol]:my-1.5 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-xs [&_ul]:my-1.5">
       <Markdown
         remarkPlugins={[remarkGfm]}
         components={{
           p: ({ children }) => <p className="my-2">{children}</p>,
           h1: ({ children }) => (
-            <h1 className="mt-4 mb-2 text-base font-semibold tracking-tight">
+            <h1 className="mt-4 mb-2 text-base font-semibold tracking-tight text-[var(--text-primary)]">
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="mt-3.5 mb-1.5 text-[15px] font-semibold tracking-tight">
+            <h2 className="mt-3.5 mb-1.5 text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="mt-3 mb-1 text-sm font-semibold">{children}</h3>
+            <h3 className="mt-3 mb-1 text-sm font-semibold text-[var(--text-primary)]">
+              {children}
+            </h3>
+          ),
+          h4: ({ children }) => (
+            <h4 className="mt-2.5 mb-1 text-[13.5px] font-semibold text-[var(--text-primary)]">
+              {children}
+            </h4>
           ),
           ul: ({ children }) => (
-            <ul className="my-2 list-disc space-y-1 pl-5">{children}</ul>
+            <ul className="my-2 list-disc space-y-1.5 pl-5 marker:text-[var(--text-muted)]">
+              {children}
+            </ul>
           ),
           ol: ({ children }) => (
-            <ol className="my-2 list-decimal space-y-1 pl-5">{children}</ol>
+            <ol className="my-2 list-decimal space-y-1.5 pl-5 marker:text-[var(--text-muted)]">
+              {children}
+            </ol>
           ),
           li: ({ children }) => <li className="pl-0.5">{children}</li>,
           strong: ({ children }) => (
-            <strong className="font-semibold text-[var(--text-primary)]">
+            <strong className="font-bold text-[var(--text-primary)]">
               {children}
             </strong>
           ),
@@ -43,17 +54,11 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
               {children}
             </blockquote>
           ),
-          code: ({ className, children }) => {
-            const isBlock = Boolean(className?.includes("language-"));
-            if (isBlock) {
-              return <code className="font-mono-tech text-xs">{children}</code>;
-            }
-            return (
-              <code className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[12.5px] font-mono-tech">
-                {children}
-              </code>
-            );
-          },
+          code: ({ children }) => (
+            <code className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[12.5px] font-mono-tech text-[var(--text-primary)]">
+              {children}
+            </code>
+          ),
           pre: ({ children }) => (
             <pre className="my-2.5 overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs leading-relaxed">
               {children}

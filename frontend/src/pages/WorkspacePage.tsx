@@ -21,8 +21,8 @@ interface WorkspacePageProps {
 
 const STARTER_PROMPTS = [
   "Summarize the key points in this document",
-  "List the main policies or rules mentioned",
-  "What metrics, numbers, or deadlines are specified?",
+  "List the main topics and key takeaways",
+  "What key details, dates, or figures are mentioned?",
 ];
 
 export function WorkspacePage({
@@ -34,6 +34,7 @@ export function WorkspacePage({
 }: WorkspacePageProps) {
   const docsStorageKey = `rag_docs_${user.user_id}`;
   const chatsStorageKey = `rag_chats_${user.user_id}`;
+  const conversationsStorageKey = `rag_conversations_${user.user_id}`;
 
   const [documents, setDocuments] = useState<DocumentData[]>(() => {
     try {
@@ -59,6 +60,17 @@ export function WorkspacePage({
     }
   );
 
+  const [conversationsByDoc, setConversationsByDoc] = useState<
+    Record<string, string>
+  >(() => {
+    try {
+      const raw = sessionStorage.getItem(conversationsStorageKey);
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  });
+
   const [isUploading, setIsUploading] = useState(false);
   const [query, setQuery] = useState("");
   const [pendingQuery, setPendingQuery] = useState<string | null>(null);
@@ -66,6 +78,14 @@ export function WorkspacePage({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const feedEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [query]);
 
   useEffect(() => {
     sessionStorage.setItem(docsStorageKey, JSON.stringify(documents));
@@ -74,6 +94,13 @@ export function WorkspacePage({
   useEffect(() => {
     sessionStorage.setItem(chatsStorageKey, JSON.stringify(chatsByDoc));
   }, [chatsByDoc, chatsStorageKey]);
+
+  useEffect(() => {
+    sessionStorage.setItem(
+      conversationsStorageKey,
+      JSON.stringify(conversationsByDoc)
+    );
+  }, [conversationsByDoc, conversationsStorageKey]);
 
   const activeDocument =
     documents.find((d) => d.document_id === activeDocId) ?? null;
@@ -115,7 +142,16 @@ export function WorkspacePage({
       const res = await askQuestion({
         user_query: trimmed,
         document_id: activeDocId,
+        conversation_id: conversationsByDoc[activeDocId] ?? null,
       });
+
+      const returnedConvId = res.data.conversation_id;
+      if (returnedConvId) {
+        setConversationsByDoc((prev) => ({
+          ...prev,
+          [activeDocId]: returnedConvId,
+        }));
+      }
 
       const turn: ChatTurn = {
         id: crypto.randomUUID(),
@@ -264,8 +300,9 @@ export function WorkspacePage({
               onSubmit={handleFormSubmit}
               className="mx-auto max-w-3xl space-y-2"
             >
-              <div className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 py-1.5 pr-1.5 pl-4 shadow-sm backdrop-blur-sm transition-colors focus-within:border-[var(--border-strong)]">
+              <div className="flex items-end gap-2 rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 py-1.5 pr-1.5 pl-4 shadow-sm backdrop-blur-sm transition-colors focus-within:border-[var(--border-strong)]">
                 <textarea
+                  ref={textareaRef}
                   rows={1}
                   value={query}
                   disabled={!activeDocument || isAsking}

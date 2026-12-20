@@ -28,7 +28,7 @@ def rag_pipeline(
     namespace: str,
 ) -> dict:
     """
-    Retrieve relevant company document chunks from Pinecone and answer a user query.
+    Retrieve relevant document chunks from Pinecone and answer a user query.
 
     :param user_query: Question to answer from the indexed document.
     :param document_id: Unique identifier of the document to filter retrieval by.
@@ -39,9 +39,9 @@ def rag_pipeline(
     retriever = get_retriever(vector_store, document_id)
 
     prompt = ChatPromptTemplate.from_template(
-        """You are a helpful assistant answering questions strictly from internal company documents.
+        """You are a helpful assistant answering questions strictly from the provided documents.
 Use only the context below to answer the question accurately and concisely.
-If the context does not contain enough information, respond with "I don't know based on the provided company documents."
+If the context does not contain enough information, respond with "I don't know based on the provided documents."
 
 Context:
 {context}
