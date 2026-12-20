@@ -2,6 +2,7 @@ import { FileText, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import type { DocumentData } from "../types/api";
+import { BrandLogo } from "./BrandLogo";
 import { UploadDropzone } from "./UploadDropzone";
 
 interface DocumentSidebarProps {
@@ -24,33 +25,37 @@ export function DocumentSidebar({
   onUpload,
 }: DocumentSidebarProps) {
   const content = (
-    <div className="flex h-full flex-col bg-[var(--bg-panel)]">
-      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3 lg:hidden">
-        <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-          Documents
-        </span>
+    <div className="flex h-full flex-col">
+      <div className="flex h-14 shrink-0 items-center justify-between px-4">
+        <div className="flex items-center gap-2.5">
+          <BrandLogo className="h-7 w-7" />
+          <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+            Quarry
+          </span>
+        </div>
+
         <button
           type="button"
           onClick={onCloseMobile}
           aria-label="Close documents panel"
-          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border-subtle)] text-[var(--text-secondary)]"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] lg:hidden"
         >
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      <div className="border-b border-[var(--border-subtle)] p-4">
+      <div className="p-3.5 pt-1 pb-2">
         <UploadDropzone
           isUploading={isUploading}
           onUpload={onUpload}
         />
       </div>
 
-      <div className="flex items-center justify-between px-4 pt-4 pb-2">
+      <div className="flex items-center justify-between px-4 pt-2.5 pb-2">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Indexed Library
+          Library
         </span>
-        <span className="text-[11px] text-[var(--text-muted)] font-mono-tech">
+        <span className="rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] text-[var(--text-muted)] font-mono-tech">
           {documents.length}
         </span>
       </div>
@@ -94,13 +99,11 @@ export function DocumentSidebar({
 
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium">{doc.filename}</p>
-                  <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)] font-mono-tech">
+                  <div className="mt-1 flex items-center text-[11px] text-[var(--text-muted)] font-mono-tech">
                     <span className="inline-flex items-center gap-1">
                       <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-ready)]" />
                       {doc.status}
                     </span>
-                    <span>·</span>
-                    <span>{doc.document_id.slice(0, 8)}</span>
                   </div>
                 </div>
               </button>
@@ -113,8 +116,8 @@ export function DocumentSidebar({
 
   return (
     <>
-      {/* Desktop rail */}
-      <aside className="hidden w-[300px] shrink-0 border-r border-[var(--border-subtle)] lg:block">
+      {/* Desktop full-height rail */}
+      <aside className="hidden h-full w-[288px] shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 backdrop-blur-sm lg:flex">
         {content}
       </aside>
 
@@ -134,7 +137,7 @@ export function DocumentSidebar({
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", stiffness: 360, damping: 34 }}
-              className="relative z-50 h-full w-[290px] border-r border-[var(--border-subtle)]"
+              className="relative z-50 h-full w-[290px] border-r border-[var(--border-subtle)] bg-[var(--bg-panel)]"
             >
               {content}
             </motion.aside>

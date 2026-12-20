@@ -61,14 +61,13 @@ export function CitationCard({ sources }: CitationCardProps) {
             className="overflow-hidden"
           >
             <div className="mt-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono-tech">
+              <div className="mb-1.5 text-[11px] text-[var(--text-muted)] font-mono-tech">
                 <span>
                   {sources[expandedIndex].file_name}
                   {sources[expandedIndex].page_number !== null
                     ? ` · Page ${sources[expandedIndex].page_number}`
                     : ""}
                 </span>
-                <span>{sources[expandedIndex].document_id.slice(0, 8)}</span>
               </div>
               <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                 {sources[expandedIndex].snippet}

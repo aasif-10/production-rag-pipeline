@@ -25,7 +25,7 @@ async def lifespan(_app: FastAPI):
 
 settings = get_settings()
 
-app = FastAPI(title="Production RAG", lifespan=lifespan)
+app = FastAPI(title="Quarry", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

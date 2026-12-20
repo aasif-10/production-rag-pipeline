@@ -44,7 +44,7 @@ export function UploadDropzone({
           handleFiles(e.dataTransfer.files);
         }}
         whileTap={{ scale: isUploading ? 1 : 0.985 }}
-        className={`group flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-4 py-5 text-center transition-colors ${
+        className={`group flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-5 text-center transition-colors ${
           isDragging
             ? "border-[var(--text-primary)] bg-[var(--bg-elevated)]"
             : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
@@ -70,7 +70,7 @@ export function UploadDropzone({
         </div>
 
         <p className="text-xs font-medium text-[var(--text-primary)]">
-          {isUploading ? "Indexing into vector store..." : "Upload document"}
+          {isUploading ? "Uploading document..." : "Upload document"}
         </p>
         <p className="mt-1 text-[11px] text-[var(--text-muted)] font-mono-tech">
           PDF or DOCX

@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { type FormEvent, useState } from "react";
 
 import { ApiError } from "../api/client";
+import { BrandLogo } from "../components/BrandLogo";
 import { ThemeToggle } from "../components/ThemeToggle";
 import type { Theme } from "../hooks/useTheme";
 import type { LoginData, LoginRequest } from "../types/api";
@@ -54,12 +55,10 @@ export function LoginPage({
         className="w-full max-w-[390px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-7 shadow-sm"
       >
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-invert)] text-xs font-semibold text-[var(--text-invert)] font-mono-tech">
-            DI
-          </div>
+          <BrandLogo className="h-9 w-9" />
           <div>
             <h1 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
-              DocIndex
+              Quarry
             </h1>
             <p className="text-xs text-[var(--text-muted)]">
               Document Q&amp;A Workspace
