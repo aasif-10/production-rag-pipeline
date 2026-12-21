@@ -2,7 +2,7 @@ from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
-from app.clients.llm import init_llm
+from app.clients.llm_client import init_llm
 from app.rag.retriever import get_retriever
 from app.rag.vector_store import get_vector_store
 

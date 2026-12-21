@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.settings import get_settings
 from app.schemas.error import ErrorResponse
-from app.utils.security import verify_session_token
+from app.utils.session_security import verify_session_token
 
 PUBLIC_PATHS = {
     "/health",

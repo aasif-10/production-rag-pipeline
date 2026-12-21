@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, status
 
-from app.db.repository import (
+from app.db.chat_repo import (
     fetch_document_chat_context,
     list_conversation_messages,
     list_user_conversations,

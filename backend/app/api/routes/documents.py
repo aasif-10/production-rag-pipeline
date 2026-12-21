@@ -1,8 +1,8 @@
 from fastapi import APIRouter, File, Request, UploadFile, status
 
-from app.clients.storage import supabase
+from app.clients.supabase_client import supabase
 from app.core.settings import get_settings
-from app.db.repository import (
+from app.db.document_repo import (
     create_document,
     list_user_documents,
     mark_document_failed,
@@ -16,7 +16,7 @@ from app.schemas.document import (
 from app.services.ingestion import ingest_document
 from app.utils.document_validation import validate_upload_document
 
-router = APIRouter(tags=["upload"])
+router = APIRouter(tags=["documents"])
 
 
 @router.post(

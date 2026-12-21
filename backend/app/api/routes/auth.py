@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from app.core.settings import get_settings
 from app.schemas.auth import LoginData, LoginRequest, LoginResponse, LogoutResponse
-from app.utils.security import create_session_token, verify_session_token
+from app.utils.session_security import create_session_token, verify_session_token
 
 router = APIRouter(tags=["auth"])
 

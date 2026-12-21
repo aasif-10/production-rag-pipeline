@@ -1,6 +1,6 @@
 from langchain_pinecone import PineconeVectorStore
 
-from app.clients.embedding_model import get_embedding_model
+from app.clients.embedding_client import get_embedding_model
 from app.clients.pinecone_client import get_index
 
 
