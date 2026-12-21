@@ -37,3 +37,39 @@ class AskResponse(BaseModel):
     success: bool
     message: str
     data: AskData
+
+
+class ChatTurnData(BaseModel):
+    id: UUID
+    conversation_id: UUID
+    document_id: UUID | None = None
+    query: str
+    answer: str
+    sources: list[SourceCitation] = []
+    created_at: datetime
+
+
+class ConversationSummary(BaseModel):
+    conversation_id: UUID
+    title: str
+    document_id: UUID | None = None
+    filename: str | None = None
+    updated_at: datetime
+
+
+class ConversationListResponse(BaseModel):
+    success: bool
+    message: str
+    data: list[ConversationSummary]
+
+
+class ConversationMessagesData(BaseModel):
+    conversation_id: UUID
+    document_id: UUID | None = None
+    messages: list[ChatTurnData] = []
+
+
+class ConversationMessagesResponse(BaseModel):
+    success: bool
+    message: str
+    data: ConversationMessagesData

@@ -9,7 +9,7 @@ def ingest_document(
     document_id: str,
     filename: str,
     namespace: str,
-) -> None:
+) -> int:
     """
     Parse, chunk, and index a document into Pinecone under the given namespace.
 
@@ -25,3 +25,5 @@ def ingest_document(
     vector_store = get_vector_store(namespace)
     ids = [f"{document_id}:{i}" for i in range(len(chunks))]
     vector_store.add_documents(documents=chunks, ids=ids)
+
+    return len(chunks)

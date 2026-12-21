@@ -1,11 +1,18 @@
-from datetime import datetime, timezone
-from uuid import uuid4
-
 from fastapi import APIRouter, File, Request, UploadFile, status
 
 from app.clients.storage import supabase
 from app.core.settings import get_settings
-from app.schemas.document import DocumentData, DocumentUploadResponse
+from app.db.repository import (
+    create_document,
+    list_user_documents,
+    mark_document_failed,
+    mark_document_ready,
+)
+from app.schemas.document import (
+    DocumentData,
+    DocumentListResponse,
+    DocumentUploadResponse,
+)
 from app.services.ingestion import ingest_document
 from app.utils.document_validation import validate_upload_document
 
@@ -26,25 +33,47 @@ def upload_document(
     settings = get_settings()
     validated = validate_upload_document(file)
 
-    document_id = str(uuid4())
-    storage_path = f"{request.state.user_id}/{document_id}{validated.extension}"
-
-    supabase.storage.from_(settings.supabase_bucket_name).upload(
-        path=storage_path,
-        file=validated.content,
-        file_options={
-            "content-type": validated.content_type,
-            "upsert": "false",
-        },
-    )
-
-    ingest_document(
-        document_bytes=validated.content,
-        file_type=validated.extension,
-        document_id=document_id,
+    row = create_document(
+        user_id=request.state.user_id,
         filename=validated.filename,
-        namespace=request.state.user_id,
+        extension=validated.extension,
     )
+    document_id = str(row["id"])
+    storage_path = row["storage_path"]
+    created_at = row["created_at"]
+    uploaded_to_storage = False
+
+    try:
+        supabase.storage.from_(settings.supabase_bucket_name).upload(
+            path=storage_path,
+            file=validated.content,
+            file_options={
+                "content-type": validated.content_type,
+                "upsert": "false",
+            },
+        )
+        uploaded_to_storage = True
+
+        chunk_count = ingest_document(
+            document_bytes=validated.content,
+            file_type=validated.extension,
+            document_id=document_id,
+            filename=validated.filename,
+            namespace=request.state.user_id,
+        )
+
+        mark_document_ready(document_id=document_id, chunk_count=chunk_count)
+    except Exception:
+        if uploaded_to_storage:
+            try:
+                supabase.storage.from_(settings.supabase_bucket_name).remove(
+                    [storage_path]
+                )
+            except Exception:
+                pass
+
+        mark_document_failed(document_id=document_id)
+        raise
 
     return DocumentUploadResponse(
         success=True,
@@ -54,6 +83,22 @@ def upload_document(
             user_id=request.state.user_id,
             filename=validated.filename,
             status="ready",
-            created_at=datetime.now(timezone.utc),
+            created_at=created_at,
         ),
+    )
+
+
+@router.get(
+    "/api/documents",
+    response_model=DocumentListResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Return documents",
+)
+def get_documents(request: Request) -> DocumentListResponse:
+    """List ready documents belonging to the authenticated user."""
+    rows = list_user_documents(request.state.user_id)
+    return DocumentListResponse(
+        success=True,
+        message="Documents retrieved successfully.",
+        data=[DocumentData(**row) for row in rows],
     )

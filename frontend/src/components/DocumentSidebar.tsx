@@ -1,27 +1,31 @@
-import { FileText, X } from "lucide-react";
+import { MessageSquare, Plus, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
-import type { DocumentData } from "../types/api";
+import type { ConversationSummary } from "../types/api";
 import { BrandLogo } from "./BrandLogo";
 import { UploadDropzone } from "./UploadDropzone";
 
 interface DocumentSidebarProps {
-  documents: DocumentData[];
-  activeDocumentId: string | null;
+  conversations: ConversationSummary[];
+  activeConversationId: string | null;
+  hasDocuments: boolean;
   isUploading: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
-  onSelectDocument: (documentId: string) => void;
+  onNewChat: () => void;
+  onSelectConversation: (conversationId: string) => void;
   onUpload: (file: File) => void;
 }
 
 export function DocumentSidebar({
-  documents,
-  activeDocumentId,
+  conversations,
+  activeConversationId,
+  hasDocuments,
   isUploading,
   mobileOpen,
   onCloseMobile,
-  onSelectDocument,
+  onNewChat,
+  onSelectConversation,
   onUpload,
 }: DocumentSidebarProps) {
   const content = (
@@ -37,45 +41,56 @@ export function DocumentSidebar({
         <button
           type="button"
           onClick={onCloseMobile}
-          aria-label="Close documents panel"
+          aria-label="Close sidebar"
           className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] lg:hidden"
         >
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      <div className="p-3.5 pt-1 pb-2">
-        <UploadDropzone
-          isUploading={isUploading}
-          onUpload={onUpload}
-        />
+      <div className="space-y-2.5 p-3.5 pt-1 pb-2">
+        <UploadDropzone isUploading={isUploading} onUpload={onUpload} />
+
+        {hasDocuments && (
+          <button
+            type="button"
+            onClick={() => {
+              onNewChat();
+              onCloseMobile();
+            }}
+            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
+            <span>New chat</span>
+          </button>
+        )}
       </div>
 
       <div className="flex items-center justify-between px-4 pt-2.5 pb-2">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Library
+          Conversations
         </span>
         <span className="rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] text-[var(--text-muted)] font-mono-tech">
-          {documents.length}
+          {conversations.length}
         </span>
       </div>
 
       <div className="flex-1 space-y-1 overflow-y-auto px-2 pb-4">
-        {documents.length === 0 ? (
+        {conversations.length === 0 ? (
           <div className="px-2 py-8 text-center">
             <p className="text-xs text-[var(--text-muted)]">
-              No documents uploaded in this session yet.
+              No conversations yet.
             </p>
           </div>
         ) : (
-          documents.map((doc) => {
-            const isActive = doc.document_id === activeDocumentId;
+          conversations.map((conv) => {
+            const isActive = conv.conversation_id === activeConversationId;
             return (
               <button
-                key={doc.document_id}
+                key={conv.conversation_id}
                 type="button"
                 onClick={() => {
-                  onSelectDocument(doc.document_id);
+                  onSelectConversation(conv.conversation_id);
                   onCloseMobile();
                 }}
                 className={`relative flex w-full cursor-pointer items-start gap-2.5 rounded-md px-3 py-2.5 text-left transition-colors ${
@@ -86,25 +101,24 @@ export function DocumentSidebar({
               >
                 {isActive && (
                   <motion.span
-                    layoutId="active-doc-indicator"
+                    layoutId="active-convo-indicator"
                     transition={{ type: "spring", stiffness: 450, damping: 35 }}
                     className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-[var(--text-primary)]"
                   />
                 )}
 
-                <FileText
+                <MessageSquare
                   className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]"
                   strokeWidth={1.6}
                 />
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium">{doc.filename}</p>
-                  <div className="mt-1 flex items-center text-[11px] text-[var(--text-muted)] font-mono-tech">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-ready)]" />
-                      {doc.status}
-                    </span>
-                  </div>
+                  <p className="truncate text-xs font-medium">{conv.title}</p>
+                  {conv.filename && (
+                    <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)] font-mono-tech">
+                      {conv.filename}
+                    </p>
+                  )}
                 </div>
               </button>
             );

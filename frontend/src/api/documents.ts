@@ -1,5 +1,9 @@
-import type { DocumentUploadResponse } from "../types/api";
+import type { DocumentListResponse, DocumentUploadResponse } from "../types/api";
 import { apiRequest } from "./client";
+
+export function listDocuments(): Promise<DocumentListResponse> {
+  return apiRequest<DocumentListResponse>("/api/documents");
+}
 
 export function uploadDocument(file: File): Promise<DocumentUploadResponse> {
   const formData = new FormData();

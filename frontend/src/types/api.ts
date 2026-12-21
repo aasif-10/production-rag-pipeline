@@ -47,6 +47,12 @@ export interface DocumentUploadResponse {
   data: DocumentData;
 }
 
+export interface DocumentListResponse {
+  success: boolean;
+  message: string;
+  data: DocumentData[];
+}
+
 export interface SourceCitation {
   document_id: string;
   file_name: string;
@@ -76,9 +82,36 @@ export interface AskResponse {
 
 export interface ChatTurn {
   id: string;
-  document_id: string;
+  conversation_id?: string;
+  document_id: string | null;
   query: string;
   answer: string;
   sources: SourceCitation[];
   created_at: string;
+}
+
+export interface ConversationSummary {
+  conversation_id: string;
+  title: string;
+  document_id: string | null;
+  filename: string | null;
+  updated_at: string;
+}
+
+export interface ConversationListResponse {
+  success: boolean;
+  message: string;
+  data: ConversationSummary[];
+}
+
+export interface ConversationMessagesData {
+  conversation_id: string;
+  document_id: string | null;
+  messages: ChatTurn[];
+}
+
+export interface ConversationMessagesResponse {
+  success: boolean;
+  message: string;
+  data: ConversationMessagesData;
 }

@@ -1,6 +1,6 @@
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from app.clients.llm import init_llm
 from app.rag.retriever import get_retriever
@@ -26,6 +26,7 @@ def rag_pipeline(
     user_query: str,
     document_id: str,
     namespace: str,
+    chat_history: list | None = None,
 ) -> dict:
     """
     Retrieve relevant document chunks from Pinecone and answer a user query.
@@ -33,21 +34,25 @@ def rag_pipeline(
     :param user_query: Question to answer from the indexed document.
     :param document_id: Unique identifier of the document to filter retrieval by.
     :param namespace: Pinecone namespace to query.
+    :param chat_history: Optional prior conversation turns for follow-up context.
     :return: Dictionary containing the generated answer and source citations.
     """
     vector_store = get_vector_store(namespace)
     retriever = get_retriever(vector_store, document_id)
 
-    prompt = ChatPromptTemplate.from_template(
-        """You are a helpful assistant answering questions strictly from the provided documents.
-Use only the context below to answer the question accurately and concisely.
-If the context does not contain enough information, respond with "I don't know based on the provided documents."
-
-Context:
-{context}
-
-Question: {question}
-Answer:"""
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                "You are a helpful assistant answering questions strictly from the provided documents.\n"
+                "Use only the context below to answer the question accurately and concisely. "
+                "Use chat history only to understand follow-up questions, not as a substitute for facts in the documents.\n"
+                'If the context does not contain enough information, respond with "I don\'t know based on the provided documents."\n\n'
+                "Context:\n{context}",
+            ),
+            MessagesPlaceholder(variable_name="chat_history"),
+            ("human", "{question}"),
+        ]
     )
 
     llm = init_llm()
@@ -59,6 +64,7 @@ Answer:"""
         {
             "context": format_docs(docs),
             "question": user_query,
+            "chat_history": chat_history or [],
         }
     )
 

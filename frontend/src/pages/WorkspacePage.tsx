@@ -1,15 +1,24 @@
-import { ArrowUp, ArrowUpRight, FileUp, Loader2 } from "lucide-react";
+import { ArrowUp, ArrowUpRight, FileText, FileUp, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import { askQuestion } from "../api/chat";
+import {
+  askQuestion,
+  getConversationMessages,
+  listConversations,
+} from "../api/chat";
 import { ApiError } from "../api/client";
-import { uploadDocument } from "../api/documents";
+import { listDocuments, uploadDocument } from "../api/documents";
 import { ChatMessage } from "../components/ChatMessage";
 import { DocumentSidebar } from "../components/DocumentSidebar";
 import { TopBar } from "../components/TopBar";
 import type { Theme } from "../hooks/useTheme";
-import type { ChatTurn, DocumentData, LoginData } from "../types/api";
+import type {
+  ChatTurn,
+  ConversationSummary,
+  DocumentData,
+  LoginData,
+} from "../types/api";
 
 interface WorkspacePageProps {
   user: LoginData;
@@ -32,45 +41,18 @@ export function WorkspacePage({
   onLogout,
   onError,
 }: WorkspacePageProps) {
-  const docsStorageKey = `rag_docs_${user.user_id}`;
-  const chatsStorageKey = `rag_chats_${user.user_id}`;
-  const conversationsStorageKey = `rag_conversations_${user.user_id}`;
+  const [documents, setDocuments] = useState<DocumentData[]>([]);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [activeDocId, setActiveDocId] = useState<string | null>(null);
+  const [activeConversationId, setActiveConversationId] = useState<
+    string | null
+  >(null);
+  const [messagesByConv, setMessagesByConv] = useState<
+    Record<string, ChatTurn[]>
+  >({});
 
-  const [documents, setDocuments] = useState<DocumentData[]>(() => {
-    try {
-      const raw = sessionStorage.getItem(docsStorageKey);
-      return raw ? (JSON.parse(raw) as DocumentData[]) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [activeDocId, setActiveDocId] = useState<string | null>(
-    () => documents[0]?.document_id ?? null
-  );
-
-  const [chatsByDoc, setChatsByDoc] = useState<Record<string, ChatTurn[]>>(
-    () => {
-      try {
-        const raw = sessionStorage.getItem(chatsStorageKey);
-        return raw ? (JSON.parse(raw) as Record<string, ChatTurn[]>) : {};
-      } catch {
-        return {};
-      }
-    }
-  );
-
-  const [conversationsByDoc, setConversationsByDoc] = useState<
-    Record<string, string>
-  >(() => {
-    try {
-      const raw = sessionStorage.getItem(conversationsStorageKey);
-      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    } catch {
-      return {};
-    }
-  });
-
+  const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(true);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [query, setQuery] = useState("");
   const [pendingQuery, setPendingQuery] = useState<string | null>(null);
@@ -79,6 +61,7 @@ export function WorkspacePage({
 
   const feedEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const loadedConversationsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -88,24 +71,85 @@ export function WorkspacePage({
   }, [query]);
 
   useEffect(() => {
-    sessionStorage.setItem(docsStorageKey, JSON.stringify(documents));
-  }, [documents, docsStorageKey]);
+    let cancelled = false;
+
+    const loadWorkspace = async () => {
+      try {
+        const [docsRes, convsRes] = await Promise.all([
+          listDocuments(),
+          listConversations(),
+        ]);
+        if (cancelled) return;
+        setDocuments(docsRes.data);
+        setConversations(convsRes.data);
+        setActiveDocId((prev) => prev ?? docsRes.data[0]?.document_id ?? null);
+      } catch (err) {
+        if (!cancelled) {
+          onError(
+            err instanceof ApiError
+              ? err.message
+              : "Failed to load workspace data."
+          );
+        }
+      } finally {
+        if (!cancelled) setIsLoadingWorkspace(false);
+      }
+    };
+
+    void loadWorkspace();
+    return () => {
+      cancelled = true;
+    };
+  }, [onError]);
 
   useEffect(() => {
-    sessionStorage.setItem(chatsStorageKey, JSON.stringify(chatsByDoc));
-  }, [chatsByDoc, chatsStorageKey]);
+    if (
+      !activeConversationId ||
+      loadedConversationsRef.current.has(activeConversationId)
+    ) {
+      return;
+    }
 
-  useEffect(() => {
-    sessionStorage.setItem(
-      conversationsStorageKey,
-      JSON.stringify(conversationsByDoc)
-    );
-  }, [conversationsByDoc, conversationsStorageKey]);
+    let cancelled = false;
+    setIsLoadingMessages(true);
+
+    const loadMessages = async () => {
+      try {
+        const res = await getConversationMessages(activeConversationId);
+        if (cancelled) return;
+        loadedConversationsRef.current.add(activeConversationId);
+        setMessagesByConv((prev) => ({
+          ...prev,
+          [activeConversationId]: res.data.messages,
+        }));
+        if (res.data.document_id) {
+          setActiveDocId(res.data.document_id);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          onError(
+            err instanceof ApiError
+              ? err.message
+              : "Failed to load conversation."
+          );
+        }
+      } finally {
+        if (!cancelled) setIsLoadingMessages(false);
+      }
+    };
+
+    void loadMessages();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeConversationId, onError]);
 
   const activeDocument =
     documents.find((d) => d.document_id === activeDocId) ?? null;
 
-  const activeTurns = activeDocId ? (chatsByDoc[activeDocId] ?? []) : [];
+  const activeTurns = activeConversationId
+    ? (messagesByConv[activeConversationId] ?? [])
+    : [];
 
   useEffect(() => {
     feedEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -117,12 +161,30 @@ export function WorkspacePage({
       const res = await uploadDocument(file);
       setDocuments((prev) => [res.data, ...prev]);
       setActiveDocId(res.data.document_id);
+      setActiveConversationId(null);
     } catch (err) {
       onError(
         err instanceof ApiError ? err.message : "Failed to upload document."
       );
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleSelectConversation = (conversationId: string) => {
+    setActiveConversationId(conversationId);
+    const matched = conversations.find(
+      (c) => c.conversation_id === conversationId
+    );
+    if (matched?.document_id) {
+      setActiveDocId(matched.document_id);
+    }
+  };
+
+  const handleNewChat = () => {
+    setActiveConversationId(null);
+    if (!activeDocId && documents[0]) {
+      setActiveDocId(documents[0].document_id);
     }
   };
 
@@ -134,6 +196,7 @@ export function WorkspacePage({
       return;
     }
 
+    const targetConversationId = activeConversationId;
     setPendingQuery(trimmed);
     setIsAsking(true);
     setQuery("");
@@ -142,19 +205,20 @@ export function WorkspacePage({
       const res = await askQuestion({
         user_query: trimmed,
         document_id: activeDocId,
-        conversation_id: conversationsByDoc[activeDocId] ?? null,
+        conversation_id: targetConversationId,
       });
 
       const returnedConvId = res.data.conversation_id;
-      if (returnedConvId) {
-        setConversationsByDoc((prev) => ({
-          ...prev,
-          [activeDocId]: returnedConvId,
-        }));
+      if (!returnedConvId) {
+        throw new Error("Missing conversation ID in response.");
       }
+
+      loadedConversationsRef.current.add(returnedConvId);
+      setActiveConversationId(returnedConvId);
 
       const turn: ChatTurn = {
         id: crypto.randomUUID(),
+        conversation_id: returnedConvId,
         document_id: res.data.document_id,
         query: trimmed,
         answer: res.data.answer,
@@ -162,10 +226,25 @@ export function WorkspacePage({
         created_at: res.data.created_at,
       };
 
-      setChatsByDoc((prev) => ({
+      setMessagesByConv((prev) => ({
         ...prev,
-        [activeDocId]: [...(prev[activeDocId] ?? []), turn],
+        [returnedConvId]: [...(prev[returnedConvId] ?? []), turn],
       }));
+
+      setConversations((prev) => {
+        const existing = prev.find((c) => c.conversation_id === returnedConvId);
+        const updatedItem: ConversationSummary = {
+          conversation_id: returnedConvId,
+          title: existing?.title ?? trimmed,
+          document_id: activeDocId,
+          filename: activeDocument?.filename ?? existing?.filename ?? null,
+          updated_at: res.data.created_at,
+        };
+        return [
+          updatedItem,
+          ...prev.filter((c) => c.conversation_id !== returnedConvId),
+        ];
+      });
     } catch (err) {
       setQuery(trimmed);
       onError(
@@ -185,14 +264,14 @@ export function WorkspacePage({
   return (
     <div className="bg-dot-grid flex h-full bg-[var(--bg-canvas)]">
       <DocumentSidebar
-        documents={documents}
-        activeDocumentId={activeDocId}
+        conversations={conversations}
+        activeConversationId={activeConversationId}
+        hasDocuments={documents.length > 0}
         isUploading={isUploading}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
-        onSelectDocument={(id) => {
-          setActiveDocId(id);
-        }}
+        onNewChat={handleNewChat}
+        onSelectConversation={handleSelectConversation}
         onUpload={(file) => void handleUpload(file)}
       />
 
@@ -209,7 +288,18 @@ export function WorkspacePage({
           {/* Scrollable answer feed */}
           <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
             <div className="mx-auto max-w-3xl">
-              {activeTurns.length > 0 || pendingQuery || isAsking ? (
+              {isLoadingWorkspace || isLoadingMessages ? (
+                <div className="mt-20 flex justify-center">
+                  <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] font-mono-tech">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>
+                      {isLoadingWorkspace
+                        ? "Loading workspace..."
+                        : "Loading conversation..."}
+                    </span>
+                  </div>
+                </div>
+              ) : activeTurns.length > 0 || pendingQuery || isAsking ? (
                 <div className="space-y-7 pb-4">
                   {activeTurns.map((turn) => (
                     <ChatMessage key={turn.id} turn={turn} />
@@ -242,7 +332,7 @@ export function WorkspacePage({
 
                   <div ref={feedEndRef} />
                 </div>
-              ) : !activeDocument ? (
+              ) : documents.length === 0 ? (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -300,6 +390,30 @@ export function WorkspacePage({
               onSubmit={handleFormSubmit}
               className="mx-auto max-w-3xl space-y-2"
             >
+              {documents.length > 0 && (
+                <div className="flex items-center justify-start px-2">
+                  <label className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-panel)]/90 px-3 py-1 text-[11px] text-[var(--text-secondary)] font-mono-tech">
+                    <FileText className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
+                    <select
+                      aria-label="Target document"
+                      value={activeDocId ?? ""}
+                      onChange={(e) => setActiveDocId(e.target.value)}
+                      className="max-w-[240px] cursor-pointer truncate bg-transparent text-[var(--text-primary)] focus:outline-none"
+                    >
+                      {documents.map((doc) => (
+                        <option
+                          key={doc.document_id}
+                          value={doc.document_id}
+                          className="bg-[var(--bg-panel)] text-[var(--text-primary)]"
+                        >
+                          {doc.filename}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+
               <div className="flex items-end gap-2 rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 py-1.5 pr-1.5 pl-4 shadow-sm backdrop-blur-sm transition-colors focus-within:border-[var(--border-strong)]">
                 <textarea
                   ref={textareaRef}

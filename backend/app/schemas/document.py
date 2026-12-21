@@ -17,3 +17,9 @@ class DocumentUploadResponse(BaseModel):
     success: bool
     message: str
     data: DocumentData
+
+
+class DocumentListResponse(BaseModel):
+    success: bool
+    message: str
+    data: list[DocumentData]
