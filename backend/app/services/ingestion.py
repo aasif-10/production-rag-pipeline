@@ -1,6 +1,6 @@
 from app.rag.chunker import split_text
 from app.rag.parser import parse_documents
-from app.rag.vector_store import get_vector_store
+from app.rag.hybrid_retriever import get_hybrid_retriever
 
 
 def ingest_document(
@@ -22,8 +22,14 @@ def ingest_document(
     documents = parse_documents(document_bytes, file_type, document_id, filename)
     chunks = split_text(documents)
 
-    vector_store = get_vector_store(namespace)
     ids = [f"{document_id}:{i}" for i in range(len(chunks))]
-    vector_store.add_documents(documents=chunks, ids=ids)
+
+    retriever = get_hybrid_retriever(namespace)
+    retriever.add_texts(
+        texts=[doc.page_content for doc in chunks],
+        metadatas=[doc.metadata for doc in chunks],
+        ids=ids,
+        namespace=namespace,
+    )
 
     return len(chunks)

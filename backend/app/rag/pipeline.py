@@ -3,8 +3,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from app.clients.llm_client import init_llm
-from app.rag.retriever import get_retriever
-from app.rag.vector_store import get_vector_store
+from app.rag.hybrid_retriever import get_hybrid_retriever
 
 
 def format_docs(docs: list[Document]) -> str:
@@ -37,8 +36,7 @@ def rag_pipeline(
     :param chat_history: Optional prior conversation turns for follow-up context.
     :return: Dictionary containing the generated answer and source citations.
     """
-    vector_store = get_vector_store(namespace)
-    retriever = get_retriever(vector_store, document_id)
+    retriever = get_hybrid_retriever(namespace)
 
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -58,7 +56,10 @@ def rag_pipeline(
     llm = init_llm()
     rag_chain = prompt | llm | StrOutputParser()
 
-    docs = retriever.invoke(user_query)
+    docs = retriever.invoke(
+        user_query,
+        filter={"document_id": {"$eq": document_id}},
+    )
 
     answer = rag_chain.invoke(
         {

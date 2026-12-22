@@ -16,6 +16,7 @@ pyjwt
 # Database and vector store
 psycopg[binary]
 pinecone
+pinecone-text
 supabase
 
 # Document parsing
@@ -35,4 +36,3 @@ langchain-groq
 langchain-text-splitters
 langchain-huggingface
 sentence-transformers
-langchain-pinecone
