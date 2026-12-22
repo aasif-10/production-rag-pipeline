@@ -9,8 +9,19 @@ from app.clients.pinecone_client import get_index
 
 @lru_cache(maxsize=1)
 def get_sparse_encoder() -> BM25Encoder:
-    """Initialize and return the cached default BM25 sparse encoder."""
-    return BM25Encoder.default()
+    """Initialize and return a lightweight cached BM25 sparse encoder."""
+    return BM25Encoder().set_params(
+        avgdl=75.0,
+        n_docs=100,
+        doc_freq={"indices": [], "values": []},
+        b=0.75,
+        k1=1.2,
+        lower_case=True,
+        remove_punctuation=True,
+        remove_stopwords=True,
+        stem=True,
+        language="english",
+    )
 
 
 def get_hybrid_retriever(namespace: str) -> PineconeHybridSearchRetriever:
