@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, status
@@ -20,6 +21,7 @@ from app.schemas.chat import (
     ConversationSummary,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
 
 
@@ -61,6 +63,13 @@ def ask(http_request: Request, request: AskRequest) -> AskResponse:
         question=request.user_query,
         answer=result["answer"],
         sources=result["sources"],
+    )
+    logger.info(
+        "Answered query user=%s convo=%s doc=%s sources=%s",
+        http_request.state.user_id,
+        saved["conversation_id"],
+        request.document_id,
+        len(result["sources"]),
     )
 
     return AskResponse(

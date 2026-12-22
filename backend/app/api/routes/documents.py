@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, File, Request, UploadFile, status
 
 from app.clients.supabase_client import supabase
@@ -16,6 +18,7 @@ from app.schemas.document import (
 from app.services.ingestion import ingest_document
 from app.utils.document_validation import validate_upload_document
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["documents"])
 
 
@@ -63,7 +66,19 @@ def upload_document(
         )
 
         mark_document_ready(document_id=document_id, chunk_count=chunk_count)
+        logger.info(
+            "Document uploaded id=%s user=%s filename=%s chunks=%s",
+            document_id,
+            request.state.user_id,
+            validated.filename,
+            chunk_count,
+        )
     except Exception:
+        logger.exception(
+            "Document upload failed id=%s user=%s",
+            document_id,
+            request.state.user_id,
+        )
         if uploaded_to_storage:
             try:
                 supabase.storage.from_(settings.supabase_bucket_name).remove(

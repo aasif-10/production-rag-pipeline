@@ -1,9 +1,13 @@
+import logging
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
 from app.core.settings import get_settings
 from app.schemas.error import ErrorResponse
 from app.utils.session_security import verify_session_token
+
+logger = logging.getLogger(__name__)
 
 PUBLIC_PATHS = {
     "/health",
@@ -24,6 +28,11 @@ async def auth_middleware(request: Request, call_next):
     user_id = verify_session_token(raw_token) if raw_token else None
 
     if not user_id or user_id != settings.demo_user_id:
+        logger.warning(
+            "Unauthorized request on %s %s",
+            request.method,
+            request.url.path,
+        )
         error = ErrorResponse(
             success=False,
             message="Invalid or expired session token.",

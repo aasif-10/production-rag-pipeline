@@ -1,8 +1,9 @@
+from app.core.observability import trace
 from app.rag.chunker import split_text
-from app.rag.parser import parse_documents
 from app.rag.hybrid_retriever import get_hybrid_retriever
+from app.rag.parser import parse_documents
 
-
+@trace("ingest_document", capture_input=False)
 def ingest_document(
     document_bytes: bytes,
     file_type: str,

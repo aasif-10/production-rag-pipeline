@@ -1,7 +1,9 @@
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+from app.core.observability import trace
 
+@trace("split_text")
 def split_text(documents: list[Document]) -> list[Document]:
     """
     Split Document objects into smaller chunks.

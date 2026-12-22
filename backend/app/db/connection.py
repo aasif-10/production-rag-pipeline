@@ -1,3 +1,4 @@
+import logging
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -5,6 +6,8 @@ import psycopg
 from psycopg.rows import dict_row
 
 from app.core.settings import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -26,4 +29,4 @@ def initialize_database():
     with connection() as conn:
         conn.execute(schema)
 
-    print("Database schema initialized successfully")
+    logger.info("Database schema initialized successfully")

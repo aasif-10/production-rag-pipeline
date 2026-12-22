@@ -3,8 +3,8 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from app.clients.llm_client import init_llm
+from app.core.observability import trace
 from app.rag.hybrid_retriever import get_hybrid_retriever
-
 
 def format_docs(docs: list[Document]) -> str:
     """Join retrieved document contents and source metadata into a context string."""
@@ -20,7 +20,21 @@ def format_docs(docs: list[Document]) -> str:
 
     return "\n\n".join(sections)
 
+@trace("hybrid_retrieve")
+def retrieve_chunks(
+    user_query: str,
+    document_id: str,
+    namespace: str,
+) -> list[Document]:
+    """Retrieve relevant chunks for a document using hybrid dense and sparse search."""
+    retriever = get_hybrid_retriever(namespace)
+    return retriever.invoke(
+        user_query,
+        filter={"document_id": {"$eq": document_id}},
+    )
 
+
+@trace("rag_pipeline")
 def rag_pipeline(
     user_query: str,
     document_id: str,
@@ -36,8 +50,6 @@ def rag_pipeline(
     :param chat_history: Optional prior conversation turns for follow-up context.
     :return: Dictionary containing the generated answer and source citations.
     """
-    retriever = get_hybrid_retriever(namespace)
-
     prompt = ChatPromptTemplate.from_messages(
         [
             (
@@ -56,10 +68,7 @@ def rag_pipeline(
     llm = init_llm()
     rag_chain = prompt | llm | StrOutputParser()
 
-    docs = retriever.invoke(
-        user_query,
-        filter={"document_id": {"$eq": document_id}},
-    )
+    docs = retrieve_chunks(user_query, document_id, namespace)
 
     answer = rag_chain.invoke(
         {

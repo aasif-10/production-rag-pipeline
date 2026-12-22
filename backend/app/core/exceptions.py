@@ -1,3 +1,4 @@
+import logging
 from http import HTTPStatus
 
 from fastapi import Request
@@ -7,8 +8,27 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.schemas.error import ErrorResponse
 
+logger = logging.getLogger(__name__)
+
 
 def http_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    if exc.status_code >= 500:
+        logger.error(
+            "HTTP %s on %s %s",
+            exc.status_code,
+            request.method,
+            request.url.path,
+            exc_info=exc,
+        )
+    else:
+        logger.warning(
+            "HTTP %s on %s %s: %s",
+            exc.status_code,
+            request.method,
+            request.url.path,
+            exc.detail,
+        )
+
     error = ErrorResponse(
         success=False,
         message=str(exc.detail),
@@ -41,6 +61,13 @@ def validation_handler(
 
 
 def global_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.error(
+        "Unhandled error on %s %s",
+        request.method,
+        request.url.path,
+        exc_info=exc,
+    )
+
     error = ErrorResponse(
         success=False,
         message="Internal server error.",

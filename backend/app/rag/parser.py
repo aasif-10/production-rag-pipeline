@@ -4,7 +4,9 @@ from docx import Document as DocxDocument
 from langchain_core.documents import Document
 from pypdf import PdfReader
 
+from app.core.observability import trace
 
+@trace("parse_documents", capture_input=False)
 def parse_documents(
     document_bytes: bytes,
     file_type: str,

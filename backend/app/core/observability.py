@@ -27,5 +27,5 @@ def initialize_observability():
         return
 
 
-def trace(name):
-    return rius.observe(name=name)
+def trace(name, **kwargs):
+    return rius.observe(name=name, **kwargs)

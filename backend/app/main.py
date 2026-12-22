@@ -1,23 +1,25 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.middleware.auth_middleware import auth_middleware
 from app.api.routes.auth import router as auth_router
 from app.api.routes.chat import router as chat_router
 from app.api.routes.documents import router as documents_router
 from app.api.routes.health import router as health_router
 from app.core.exceptions import global_handler, http_handler, validation_handler
+from app.core.logging import setup_logging
 from app.core.observability import initialize_observability
 from app.core.settings import get_settings
 from app.db.connection import initialize_database
+from app.middleware.auth_middleware import auth_middleware
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    setup_logging()
     initialize_database()
     initialize_observability()
     yield
