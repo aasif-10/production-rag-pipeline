@@ -1,5 +1,6 @@
+from typing import Any
+
 from pinecone import Pinecone, ServerlessSpec
-from pinecone.db_data.index import Index
 
 from app.core.settings import get_settings
 
@@ -26,7 +27,7 @@ def create_index(name: str = "production-rag-hybrid") -> str:
     return pc.describe_index(name).host
 
 
-def get_index() -> Index:
+def get_index() -> Any:
     """
     Initialize and return the configured Pinecone index client.
 
