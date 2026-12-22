@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://REPLACE_WITH_YOUR_BACKEND_URL/api/:path*"
+      "destination": "https://production-rag-pipeline-2ce3.onrender.com/api/:path*"
     },
     {
       "source": "/health",
-      "destination": "https://REPLACE_WITH_YOUR_BACKEND_URL/health"
+      "destination": "https://production-rag-pipeline-2ce3.onrender.com/health"
     }
   ]
 }
