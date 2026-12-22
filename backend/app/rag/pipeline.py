@@ -5,6 +5,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from app.clients.llm_client import init_llm
 from app.core.observability import trace
 from app.rag.hybrid_retriever import get_hybrid_retriever
+from app.rag.reranker import rerank_documents
 
 def format_docs(docs: list[Document]) -> str:
     """Join retrieved document contents and source metadata into a context string."""
@@ -70,9 +71,17 @@ def rag_pipeline(
 
     docs = retrieve_chunks(user_query, document_id, namespace)
 
+    if not docs:
+        return {
+            "answer": "I don't know based on the provided documents.",
+            "sources": [],
+        }
+        
+    reranked_docs = rerank_documents(user_query, docs)
+
     answer = rag_chain.invoke(
         {
-            "context": format_docs(docs),
+            "context": format_docs(reranked_docs),
             "question": user_query,
             "chat_history": chat_history or [],
         }
@@ -85,7 +94,7 @@ def rag_pipeline(
             "page_number": doc.metadata.get("page_number"),
             "snippet": doc.page_content[:200],
         }
-        for doc in docs
+        for doc in reranked_docs
     ]
 
     return {"answer": answer, "sources": sources}

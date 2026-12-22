@@ -31,7 +31,7 @@ def get_hybrid_retriever(namespace: str) -> PineconeHybridSearchRetriever:
         sparse_encoder=get_sparse_encoder(),
         index=get_index(),
         namespace=namespace,
-        top_k=3,
+        top_k=5,
         alpha=0.7,
         text_key="text",
     )

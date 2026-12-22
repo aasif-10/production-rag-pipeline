@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     demo_password: str
     demo_user_id: str
 
+    cohere_api_key: str
+
 
 def get_settings() -> Settings:
     return Settings()
