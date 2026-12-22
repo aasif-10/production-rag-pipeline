@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     groq_api_key: str
     groq_model: str
     embedding_model: str
+    hf_token: str | None = None
 
     supabase_project_url: str
     supabase_api_key: str
