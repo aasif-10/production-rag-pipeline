@@ -2,7 +2,7 @@ import logging
 
 from fastapi import APIRouter, File, Request, UploadFile, status
 
-from app.clients.supabase_client import supabase
+from app.clients.supabase_client import get_supabase_client
 from app.core.settings import get_settings
 from app.db.document_repo import (
     create_document,
@@ -45,6 +45,8 @@ def upload_document(
     storage_path = row["storage_path"]
     created_at = row["created_at"]
     uploaded_to_storage = False
+
+    supabase = get_supabase_client()
 
     try:
         supabase.storage.from_(settings.supabase_bucket_name).upload(

@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     demo_user_id: str
 
     cohere_api_key: str
+    redis_url: str
 
 
 def get_settings() -> Settings:

@@ -1,11 +1,15 @@
+from functools import lru_cache
+
 from supabase import Client, create_client
 
 from app.core.settings import get_settings
 
-settings = get_settings()
 
-SUPABASE_BUCKET_NAME = settings.supabase_bucket_name
-supabase: Client = create_client(
-    settings.supabase_project_url,
-    settings.supabase_api_key,
-)
+@lru_cache(maxsize=1)
+def get_supabase_client() -> Client:
+    """Initialize and return the cached Supabase client."""
+    settings = get_settings()
+    return create_client(
+        settings.supabase_project_url,
+        settings.supabase_api_key,
+    )

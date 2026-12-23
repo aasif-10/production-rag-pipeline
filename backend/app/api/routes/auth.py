@@ -59,16 +59,10 @@ def login(request: LoginRequest, response: Response) -> LoginResponse:
     summary="Log out demo user",
 )
 def logout(request: Request, response: Response) -> LogoutResponse:
-    """Verify the active session cookie and clear it."""
+    """Clear the session cookie unconditionally."""
     settings = get_settings()
-
     raw_token = request.cookies.get("token")
     user_id = verify_session_token(raw_token) if raw_token else None
-    if not user_id or user_id != settings.demo_user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired session token.",
-        )
 
     response.delete_cookie(
         key="token",
@@ -76,7 +70,7 @@ def logout(request: Request, response: Response) -> LogoutResponse:
         samesite=settings.cookie_samesite,
         secure=settings.cookie_secure,
     )
-    logger.info("User logged out user_id=%s", user_id)
+    logger.info("User logged out user_id=%s", user_id or "anonymous")
 
     return LogoutResponse(
         success=True,

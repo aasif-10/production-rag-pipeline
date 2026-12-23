@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 PUBLIC_PATHS = {
     "/health",
     "/api/auth/login",
+    "/api/auth/logout",
     "/docs",
     "/openapi.json",
     "/redoc",

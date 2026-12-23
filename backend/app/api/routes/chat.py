@@ -20,6 +20,7 @@ from app.schemas.chat import (
     ConversationMessagesResponse,
     ConversationSummary,
 )
+from app.services.semantic_cache import get_cached_answer, store_cached_answer
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
@@ -49,12 +50,31 @@ def ask(http_request: Request, request: AskRequest) -> AskResponse:
             detail="Conversation not found.",
         )
 
-    result = rag_pipeline(
-        user_query=request.user_query,
-        document_id=str(request.document_id),
-        namespace=http_request.state.user_id,
-        chat_history=chat_history,
+    cache_scope = (
+        f"rag-v1|"
+        f"user_id={http_request.state.user_id}|"
+        f"document_id={request.document_id}"
     )
+
+    cache_result = get_cached_answer(request.user_query, cache_scope)
+
+    if cache_result:
+        result = cache_result
+        response_message = "Answer retrieved from cache."
+    else:
+        result = rag_pipeline(
+            user_query=request.user_query,
+            document_id=str(request.document_id),
+            namespace=http_request.state.user_id,
+            chat_history=chat_history,
+        )
+        store_cached_answer(
+            request.user_query,
+            cache_scope,
+            result["answer"],
+            result["sources"],
+        )
+        response_message = "Answer generated successfully."
 
     saved = save_chat_turn(
         user_id=http_request.state.user_id,
@@ -65,16 +85,17 @@ def ask(http_request: Request, request: AskRequest) -> AskResponse:
         sources=result["sources"],
     )
     logger.info(
-        "Answered query user=%s convo=%s doc=%s sources=%s",
+        "Answered query user=%s convo=%s doc=%s sources=%s cached=%s",
         http_request.state.user_id,
         saved["conversation_id"],
         request.document_id,
         len(result["sources"]),
+        bool(cache_result),
     )
 
     return AskResponse(
         success=True,
-        message="Answer generated successfully.",
+        message=response_message,
         data=AskData(
             conversation_id=saved["conversation_id"],
             document_id=request.document_id,

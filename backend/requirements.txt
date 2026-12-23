@@ -36,3 +36,4 @@ langchain-groq
 langchain-text-splitters
 
 cohere
+langchain-redis
