@@ -1,14 +1,27 @@
-import { ArrowUp, ArrowUpRight, FileText, FileUp, Loader2 } from "lucide-react";
+import {
+  ArrowUp,
+  ArrowUpFromLine,
+  ArrowUpRight,
+  FileText,
+  FileUp,
+  Loader2,
+  X,
+} from "lucide-react";
 import { motion } from "motion/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import {
   askQuestion,
+  deleteConversation,
   getConversationMessages,
   listConversations,
 } from "../api/chat";
 import { ApiError } from "../api/client";
-import { listDocuments, uploadDocument } from "../api/documents";
+import {
+  deleteDocument,
+  listDocuments,
+  uploadDocument,
+} from "../api/documents";
 import { ChatMessage } from "../components/ChatMessage";
 import { DocumentSidebar } from "../components/DocumentSidebar";
 import { TopBar } from "../components/TopBar";
@@ -54,6 +67,8 @@ export function WorkspacePage({
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
+  const [deletingConvId, setDeletingConvId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [pendingQuery, setPendingQuery] = useState<string | null>(null);
   const [isAsking, setIsAsking] = useState(false);
@@ -61,7 +76,10 @@ export function WorkspacePage({
 
   const feedEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const loadedConversationsRef = useRef<Set<string>>(new Set());
+  const documentsRef = useRef<DocumentData[]>([]);
+  documentsRef.current = documents;
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -82,7 +100,6 @@ export function WorkspacePage({
         if (cancelled) return;
         setDocuments(docsRes.data);
         setConversations(convsRes.data);
-        setActiveDocId((prev) => prev ?? docsRes.data[0]?.document_id ?? null);
       } catch (err) {
         if (!cancelled) {
           onError(
@@ -122,9 +139,14 @@ export function WorkspacePage({
           ...prev,
           [activeConversationId]: res.data.messages,
         }));
-        if (res.data.document_id) {
-          setActiveDocId(res.data.document_id);
-        }
+        setActiveDocId(
+          res.data.document_id &&
+            documentsRef.current.some(
+              (d) => d.document_id === res.data.document_id
+            )
+            ? res.data.document_id
+            : null
+        );
       } catch (err) {
         if (!cancelled) {
           onError(
@@ -146,6 +168,8 @@ export function WorkspacePage({
 
   const activeDocument =
     documents.find((d) => d.document_id === activeDocId) ?? null;
+
+  const canUploadDocument = !activeDocument && !activeConversationId;
 
   const activeTurns = activeConversationId
     ? (messagesByConv[activeConversationId] ?? [])
@@ -171,21 +195,68 @@ export function WorkspacePage({
     }
   };
 
+  const handleDeleteDocument = async (documentId: string) => {
+    setDeletingDocId(documentId);
+    try {
+      await deleteDocument(documentId);
+      setDocuments((prev) => prev.filter((d) => d.document_id !== documentId));
+      if (activeDocId === documentId) {
+        setActiveDocId(null);
+      }
+    } catch (err) {
+      onError(
+        err instanceof ApiError ? err.message : "Failed to delete document."
+      );
+    } finally {
+      setDeletingDocId(null);
+    }
+  };
+
   const handleSelectConversation = (conversationId: string) => {
     setActiveConversationId(conversationId);
     const matched = conversations.find(
       (c) => c.conversation_id === conversationId
     );
-    if (matched?.document_id) {
+    if (
+      matched?.document_id &&
+      documents.some((d) => d.document_id === matched.document_id)
+    ) {
       setActiveDocId(matched.document_id);
+    } else {
+      setActiveDocId(null);
+    }
+  };
+
+  const handleDeleteConversation = async (conversationId: string) => {
+    setDeletingConvId(conversationId);
+    try {
+      await deleteConversation(conversationId);
+      loadedConversationsRef.current.delete(conversationId);
+      setConversations((prev) =>
+        prev.filter((c) => c.conversation_id !== conversationId)
+      );
+      setMessagesByConv((prev) => {
+        const next = { ...prev };
+        delete next[conversationId];
+        return next;
+      });
+      if (activeConversationId === conversationId) {
+        setActiveConversationId(null);
+      }
+    } catch (err) {
+      onError(
+        err instanceof ApiError
+          ? err.message
+          : "Failed to delete conversation."
+      );
+    } finally {
+      setDeletingConvId(null);
     }
   };
 
   const handleNewChat = () => {
     setActiveConversationId(null);
-    if (!activeDocId && documents[0]) {
-      setActiveDocId(documents[0].document_id);
-    }
+    setActiveDocId(null);
   };
 
   const submitQuery = async (text: string) => {
@@ -266,13 +337,14 @@ export function WorkspacePage({
       <DocumentSidebar
         conversations={conversations}
         activeConversationId={activeConversationId}
-        hasDocuments={documents.length > 0}
-        isUploading={isUploading}
+        deletingConvId={deletingConvId}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         onNewChat={handleNewChat}
         onSelectConversation={handleSelectConversation}
-        onUpload={(file) => void handleUpload(file)}
+        onDeleteConversation={(conversationId) =>
+          void handleDeleteConversation(conversationId)
+        }
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -332,7 +404,7 @@ export function WorkspacePage({
 
                   <div ref={feedEndRef} />
                 </div>
-              ) : documents.length === 0 ? (
+              ) : !activeDocument ? (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -345,15 +417,21 @@ export function WorkspacePage({
                     Upload a document to begin
                   </h2>
                   <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    Upload a PDF or DOCX file from the left panel to start
-                    asking questions with source citations.
+                    Upload a PDF or DOCX using the button in the chat bar below
+                    to ask questions with source citations.
                   </p>
                   <button
                     type="button"
-                    onClick={() => setMobileSidebarOpen(true)}
-                    className="mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[var(--bg-invert)] px-4 py-2 text-xs font-medium text-[var(--text-invert)] lg:hidden"
+                    disabled={isUploading || !canUploadDocument}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[var(--bg-invert)] px-4 py-2 text-xs font-medium text-[var(--text-invert)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Open upload panel
+                    {isUploading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ArrowUpFromLine className="h-3.5 w-3.5" />
+                    )}
+                    <span>{isUploading ? "Uploading..." : "Upload PDF or DOCX"}</span>
                   </button>
                 </motion.div>
               ) : (
@@ -390,31 +468,73 @@ export function WorkspacePage({
               onSubmit={handleFormSubmit}
               className="mx-auto max-w-3xl space-y-2"
             >
-              {documents.length > 0 && (
+              {activeDocument && (
                 <div className="flex items-center justify-start px-2">
-                  <label className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-panel)]/90 px-3 py-1 text-[11px] text-[var(--text-secondary)] font-mono-tech">
+                  <div className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 py-1 pr-2 pl-3 text-[11px] text-[var(--text-primary)] font-mono-tech shadow-sm">
                     <FileText className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
-                    <select
-                      aria-label="Target document"
-                      value={activeDocId ?? ""}
-                      onChange={(e) => setActiveDocId(e.target.value)}
-                      className="max-w-[240px] cursor-pointer truncate bg-transparent text-[var(--text-primary)] focus:outline-none"
+                    <span className="max-w-[240px] truncate">
+                      {activeDocument.filename}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={
+                        deletingDocId === activeDocument.document_id || isAsking
+                      }
+                      onClick={() =>
+                        void handleDeleteDocument(activeDocument.document_id)
+                      }
+                      aria-label={`Remove ${activeDocument.filename}`}
+                      title="Delete document"
+                      className={`flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] transition-all hover:bg-[var(--bg-elevated)] hover:text-red-400 disabled:cursor-not-allowed ${
+                        deletingDocId === activeDocument.document_id
+                          ? "opacity-100"
+                          : "opacity-100 lg:w-0 lg:overflow-hidden lg:opacity-0 lg:group-hover:w-4 lg:group-hover:opacity-100 lg:focus-visible:w-4 lg:focus-visible:opacity-100"
+                      }`}
                     >
-                      {documents.map((doc) => (
-                        <option
-                          key={doc.document_id}
-                          value={doc.document_id}
-                          className="bg-[var(--bg-panel)] text-[var(--text-primary)]"
-                        >
-                          {doc.filename}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      {deletingDocId === activeDocument.document_id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <X className="h-3 w-3" strokeWidth={2} />
+                      )}
+                    </button>
+                  </div>
                 </div>
               )}
 
-              <div className="flex items-end gap-2 rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 py-1.5 pr-1.5 pl-4 shadow-sm backdrop-blur-sm transition-colors focus-within:border-[var(--border-strong)]">
+              <div className="flex items-end gap-2 rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 py-1.5 pr-1.5 pl-2 shadow-sm backdrop-blur-sm transition-colors focus-within:border-[var(--border-strong)]">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.docx"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file && canUploadDocument && !isUploading) {
+                      void handleUpload(file);
+                    }
+                    e.target.value = "";
+                  }}
+                />
+
+                <button
+                  type="button"
+                  disabled={!canUploadDocument || isUploading || isAsking}
+                  onClick={() => fileInputRef.current?.click()}
+                  aria-label="Upload document"
+                  title={
+                    canUploadDocument
+                      ? "Upload PDF or DOCX"
+                      : "1 document per chat — click New chat to upload another"
+                  }
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
+                >
+                  {isUploading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ArrowUpFromLine className="h-4 w-4" strokeWidth={1.85} />
+                  )}
+                </button>
+
                 <textarea
                   ref={textareaRef}
                   rows={1}
@@ -430,7 +550,9 @@ export function WorkspacePage({
                   placeholder={
                     activeDocument
                       ? `Ask about ${activeDocument.filename}...`
-                      : "Upload or select a document first..."
+                      : activeConversationId
+                        ? "Document deleted — start a new chat to upload another..."
+                        : "Upload a document first..."
                   }
                   className="max-h-32 min-h-[38px] flex-1 resize-none bg-transparent py-2 text-sm leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                 />

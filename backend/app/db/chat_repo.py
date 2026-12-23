@@ -159,3 +159,17 @@ def list_conversation_messages(
         ).fetchall()
 
     return convo, rows
+
+
+def delete_user_conversation(conversation_id: UUID, user_id: str) -> bool:
+    """Delete a conversation owned by the user (cascading to chat_messages)."""
+    with connection() as conn:
+        deleted = conn.execute(
+            """
+            DELETE FROM conversations
+            WHERE id = %s AND user_id = %s
+            RETURNING id
+            """,
+            (conversation_id, user_id),
+        ).fetchone()
+    return deleted is not None

@@ -44,29 +44,3 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 
 CREATE INDEX IF NOT EXISTS chat_messages_user_conversation_idx
 ON chat_messages (user_id, conversation_id, created_at);
-
-
--- User thumbs-up / thumbs-down feedback on Q&A responses
-CREATE TABLE IF NOT EXISTS message_feedback (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    message_id uuid NOT NULL REFERENCES chat_messages (id) ON DELETE CASCADE,
-    rating integer NOT NULL CHECK (rating IN (-1, 1)),
-    note text,
-    created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS message_feedback_message_idx
-ON message_feedback (message_id);
-
-
--- Operational audit trail (uploads, queries, deletions)
-CREATE TABLE IF NOT EXISTS audit_events (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id text NOT NULL,
-    action text NOT NULL,
-    details jsonb NOT NULL DEFAULT '{}'::jsonb,
-    created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS audit_events_user_created_at_idx
-ON audit_events (user_id, created_at DESC);

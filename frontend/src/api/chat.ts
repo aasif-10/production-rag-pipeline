@@ -1,6 +1,7 @@
 import type {
   AskRequest,
   AskResponse,
+  ConversationDeleteResponse,
   ConversationListResponse,
   ConversationMessagesResponse,
 } from "../types/api";
@@ -23,4 +24,15 @@ export function askQuestion(payload: AskRequest): Promise<AskResponse> {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function deleteConversation(
+  conversationId: string
+): Promise<ConversationDeleteResponse> {
+  return apiRequest<ConversationDeleteResponse>(
+    `/api/conversations/${conversationId}`,
+    {
+      method: "DELETE",
+    }
+  );
 }

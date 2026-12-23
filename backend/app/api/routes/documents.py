@@ -1,17 +1,24 @@
+from click import UUID
+from app.clients.pinecone_client import get_index
 import logging
+from uuid import UUID
 
-from fastapi import APIRouter, File, Request, UploadFile, status
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
 
+from app.clients.pinecone_client import get_index
 from app.clients.supabase_client import get_supabase_client
 from app.core.settings import get_settings
 from app.db.document_repo import (
     create_document,
+    get_user_document,
     list_user_documents,
     mark_document_failed,
     mark_document_ready,
+    retire_document,
 )
 from app.schemas.document import (
     DocumentData,
+    DocumentDeleteResponse,
     DocumentListResponse,
     DocumentUploadResponse,
 )
@@ -119,3 +126,44 @@ def get_documents(request: Request) -> DocumentListResponse:
         message="Documents retrieved successfully.",
         data=[DocumentData(**row) for row in rows],
     )
+
+@router.delete(
+    "/api/documents/{document_id}",
+    response_model=DocumentDeleteResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Delete a document",
+)
+def delete_document(
+    document_id: UUID,
+    http_request: Request,
+) -> DocumentDeleteResponse:
+    """Delete document vectors from Pinecone, remove storage file, and retire the DB record."""
+    user_id = http_request.state.user_id
+    document = get_user_document(document_id=document_id, user_id=user_id)
+    if not document:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Document not found.",
+        )
+
+    settings = get_settings()
+    if document["chunk_count"] > 0:
+        index = get_index()
+        index.delete(
+            filter={"document_id": {"$eq": str(document_id)}},
+            namespace=user_id,
+        )
+
+    supabase = get_supabase_client()
+    supabase.storage.from_(settings.supabase_bucket_name).remove(
+        [document["storage_path"]]
+    )
+
+    retire_document(document_id=document_id, user_id=user_id)
+    logger.info("Document deleted id=%s user=%s", document_id, user_id)
+
+    return DocumentDeleteResponse(
+        success=True,
+        message="Document deleted successfully.",
+    )
+

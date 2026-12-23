@@ -1,4 +1,8 @@
-import type { DocumentListResponse, DocumentUploadResponse } from "../types/api";
+import type {
+  DocumentDeleteResponse,
+  DocumentListResponse,
+  DocumentUploadResponse,
+} from "../types/api";
 import { apiRequest } from "./client";
 
 export function listDocuments(): Promise<DocumentListResponse> {
@@ -12,5 +16,13 @@ export function uploadDocument(file: File): Promise<DocumentUploadResponse> {
   return apiRequest<DocumentUploadResponse>("/api/upload", {
     method: "POST",
     body: formData,
+  });
+}
+
+export function deleteDocument(
+  documentId: string
+): Promise<DocumentDeleteResponse> {
+  return apiRequest<DocumentDeleteResponse>(`/api/documents/${documentId}`, {
+    method: "DELETE",
   });
 }

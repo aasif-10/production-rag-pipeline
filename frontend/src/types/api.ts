@@ -53,6 +53,11 @@ export interface DocumentListResponse {
   data: DocumentData[];
 }
 
+export interface DocumentDeleteResponse {
+  success: boolean;
+  message: string;
+}
+
 export interface SourceCitation {
   document_id: string;
   file_name: string;
@@ -114,4 +119,9 @@ export interface ConversationMessagesResponse {
   success: boolean;
   message: string;
   data: ConversationMessagesData;
+}
+
+export interface ConversationDeleteResponse {
+  success: boolean;
+  message: string;
 }

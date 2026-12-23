@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request, status
 
 from app.db.chat_repo import (
+    delete_user_conversation,
     fetch_document_chat_context,
     list_conversation_messages,
     list_user_conversations,
@@ -15,6 +16,7 @@ from app.schemas.chat import (
     AskRequest,
     AskResponse,
     ChatTurnData,
+    ConversationDeleteResponse,
     ConversationListResponse,
     ConversationMessagesData,
     ConversationMessagesResponse,
@@ -151,4 +153,34 @@ def get_conversation_messages(
             document_id=convo["document_id"],
             messages=[ChatTurnData(**row) for row in rows],
         ),
+    )
+
+
+@router.delete(
+    "/api/conversations/{conversation_id}",
+    response_model=ConversationDeleteResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Delete a conversation",
+)
+def delete_conversation(
+    http_request: Request,
+    conversation_id: UUID,
+) -> ConversationDeleteResponse:
+    """Delete a conversation and its messages belonging to the authenticated user."""
+    user_id = http_request.state.user_id
+    deleted = delete_user_conversation(
+        conversation_id=conversation_id,
+        user_id=user_id,
+    )
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Conversation not found.",
+        )
+
+    logger.info("Conversation deleted id=%s user=%s", conversation_id, user_id)
+
+    return ConversationDeleteResponse(
+        success=True,
+        message="Conversation deleted successfully.",
     )

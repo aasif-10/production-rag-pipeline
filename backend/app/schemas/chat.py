@@ -73,3 +73,8 @@ class ConversationMessagesResponse(BaseModel):
     success: bool
     message: str
     data: ConversationMessagesData
+
+
+class ConversationDeleteResponse(BaseModel):
+    success: bool
+    message: str

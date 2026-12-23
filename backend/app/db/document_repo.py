@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.db.connection import connection
 
 
@@ -54,3 +56,29 @@ def list_user_documents(user_id: str) -> list[dict]:
             """,
             (user_id,),
         ).fetchall()
+
+
+def get_user_document(document_id: UUID, user_id: str) -> dict | None:
+    """Return an active (non-retired) document row owned by the user."""
+    with connection() as conn:
+        return conn.execute(
+            """
+            SELECT id, storage_path, chunk_count, status
+            FROM documents
+            WHERE id = %s AND user_id = %s AND status != 'retired'
+            """,
+            (document_id, user_id),
+        ).fetchone()
+
+
+def retire_document(document_id: UUID, user_id: str) -> None:
+    """Mark an uploaded document as retired."""
+    with connection() as conn:
+        conn.execute(
+            """
+            UPDATE documents
+            SET status = 'retired', updated_at = now()
+            WHERE id = %s AND user_id = %s
+            """,
+            (document_id, user_id),
+        )
