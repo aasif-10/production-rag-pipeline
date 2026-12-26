@@ -1,8 +1,9 @@
 import hmac
 import logging
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
+from app.core.rate_limiter import rate_limit
 from app.core.settings import get_settings
 from app.schemas.auth import LoginData, LoginRequest, LoginResponse, LogoutResponse
 from app.utils.session_security import create_session_token, verify_session_token
@@ -16,6 +17,7 @@ router = APIRouter(tags=["auth"])
     response_model=LoginResponse,
     status_code=status.HTTP_200_OK,
     summary="Log in with demo credentials",
+    dependencies=[Depends(rate_limit(5, 60))],
 )
 def login(request: LoginRequest, response: Response) -> LoginResponse:
     """Authenticate demo user credentials and set an HTTP-only session cookie."""

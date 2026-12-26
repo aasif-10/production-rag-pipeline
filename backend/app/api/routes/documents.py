@@ -1,12 +1,11 @@
-from click import UUID
-from app.clients.pinecone_client import get_index
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 
 from app.clients.pinecone_client import get_index
 from app.clients.supabase_client import get_supabase_client
+from app.core.rate_limiter import rate_limit
 from app.core.settings import get_settings
 from app.db.document_repo import (
     create_document,
@@ -34,6 +33,7 @@ router = APIRouter(tags=["documents"])
     response_model=DocumentUploadResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Upload and index a document",
+    dependencies=[Depends(rate_limit(10, 3600))],
 )
 def upload_document(
     request: Request,

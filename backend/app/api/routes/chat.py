@@ -1,8 +1,9 @@
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from app.core.rate_limiter import rate_limit
 from app.db.chat_repo import (
     delete_user_conversation,
     fetch_document_chat_context,
@@ -33,6 +34,7 @@ router = APIRouter(tags=["chat"])
     response_model=AskResponse,
     status_code=status.HTTP_200_OK,
     summary="Ask a question about a document",
+    dependencies=[Depends(rate_limit(20, 60))],
 )
 def ask(http_request: Request, request: AskRequest) -> AskResponse:
     """Answer a question using chunks retrieved from the specified document."""
