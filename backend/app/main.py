@@ -13,16 +13,18 @@ from app.core.exceptions import global_handler, http_handler, validation_handler
 from app.core.logging import setup_logging
 from app.core.observability import initialize_observability
 from app.core.settings import get_settings
-from app.db.connection import initialize_database
+from app.db.connection import initialize_database, init_pool, close_pool
 from app.middleware.auth_middleware import auth_middleware
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     setup_logging()
+    init_pool()
     initialize_database()
     initialize_observability()
     yield
+    close_pool()
 
 
 settings = get_settings()
